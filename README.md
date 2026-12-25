@@ -1,0 +1,30 @@
+# CrowCNC · 0.1.0-preview.1
+
+A touchscreen G-code sender for the **Elecrow CrowPanel Advance 7″ V1.5** and **Genmitsu 4040-PRO running Grbl 1.1h**. The panel reads jobs from its own microSD card and sends them over J11. The Genmitsu still runs Grbl. An optional browser dashboard manages files, previews paths and controls jobs.
+
+Built on **[FluidTouch 1.1.0 by Jason Yeager and contributors](https://github.com/jeyeager65/FluidTouch)**. Independent community adaptation. See [credits and licenses](CREDITS.md).
+
+**Start with the CNC disconnected.** This experimental firmware can move real machinery. Motion controls can become available automatically after a valid controller report. Keep an independent physical emergency stop within reach. Never depend on the screen, browser, or Wi-Fi to stop the machine.
+
+| What you want to do | Read this |
+|---|---|
+| Check your hardware, build on Windows, back up and flash the panel | [Installation](INSTALL.md) |
+| Wire the serial link, check coordinates and run your first job | [Operator guide](USE.md) |
+| Fix a failed build, blank display, missing files or motion lockout | [Troubleshooting](TROUBLESHOOTING.md) |
+| Run offline checks and verify a fresh display | [Preview checks](TESTING.md) |
+| Modify or redistribute the project | [Provenance and license boundaries](CREDITS.md) |
+
+## What you get
+
+- Touchscreen status, jogging, work offsets, Z probing, SD streaming and job controls.
+- Browser file selection, sorting, upload, deletion, preflight, XY preview, framing and progress estimates.
+- Optional NULLLAB I²C joystick. The touchscreen works without it.
+- Offline startup. Optional **unauthenticated** LAN controls require an isolated network. USB updates only.
+
+## Before you invest time
+
+This is a source-only preview for builders comfortable checking wiring and recovering an ESP32 over USB. The development setup used this combination of hardware. The public variant has separate networking and update behavior and still needs a fresh-board test. Other display revisions, Basic, P4, other CNC boards and fourth-axis workflows are outside this preview. Enclosure files and Grbl firmware are separate.
+
+**Self-service project.** No installation service, individual troubleshooting, response time or scheduled updates. Issues and Discussions are disabled. Fork the tagged source if you need changes. Keep a known-good backup.
+
+Original contributions and guides are [MIT licensed](LICENSE). Third-party components retain their terms. In particular, review the GPL dependency before sharing firmware binaries.
