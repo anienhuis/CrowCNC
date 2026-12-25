@@ -20,6 +20,10 @@ Use a **3.3 V compatible TTL** serial interface at **115200 8N1**. Power the pan
 3. Distinguish **MPos** (machine coordinates) from **WPos** (coordinates relative to the selected work system). A homing indicator is an inference. A panel cannot prove what happened while disconnected. Negative machine coordinates alone do not prove a fault. After a controller reset or lost position, re-establish the reference per the machine manual.
 4. **Home all causes motion.** Use only on a machine already configured for homing with verified switches and a clear route. Never bypass an alarm just to enable a button. Confirm directions with the smallest supervised jog in free space, one axis at a time. Stop if direction or distance is unexpected.
 
+![Touchscreen Status page with machine and work coordinates](docs/images/touchscreen.png)
+
+Here the machine reports Idle and the panel shows Home unknown. Confirm the reference independently before relying on machine coordinates.
+
 ## Set up the work
 
 - **Control → Jog** moves axes. **Work XY0** and **Work Z0** move to existing coordinates. Zeroing changes the offset. Check which operation you are selecting before confirming.
@@ -36,6 +40,10 @@ Use a **3.3 V compatible TTL** serial interface at **115200 8N1**. Power the pan
 5. Review XY bounds and the preview against CAM. The work-zero cross and first programmed XY point can differ. The box represents computed path extents. The optional stock outline uses your dimensions and origin for display only. The preview cannot know every approach from the actual tool position. Check Z separately.
 6. **Draw Frame is real XY motion at the current Z.** Keep the spindle disabled. First verify the complete approach to work zero, frame and return path clear all fixtures and stay inside travel. The frame does not lift the tool or account for its radius. Skip framing if bounds, offsets or clearance are uncertain.
 
+The browser example below uses synthetic files. The selected row stays highlighted. The pink cross marks work zero outside the computed rectangle in this example.
+
+![File selection, XY limits and toolpath legend](docs/images/files.png)
+
 ## Run and supervise
 
 Prove the program with your machine's established supervised dry-run procedure before cutting. Recheck tool, offsets, spindle procedure, stock security, travel, feed and clearance. Confirm the exact filename, connected Idle state and released probe before choosing **Start**. Stay at the machine.
@@ -43,6 +51,10 @@ Prove the program with your machine's established supervised dry-run procedure b
 **Hold** requests a controlled pause. Wait for a confirmed stop. **Resume** is for a known, safely held job only. **Cancel** ends the job and can require reset and rehoming. Use the independent emergency stop for danger. A browser disconnect does not necessarily stop the panel. A serial disconnect does not clear already buffered moves. After an error, investigate physical state and coordinates before planning recovery. Never restart blindly from a displayed line or percentage.
 
 The dashboard shows progress, elapsed time and estimates. Short moves and acceleration affect ETA. A momentary Grbl Idle report between moves does not mean the entire job finished. Wait for job completion and stationary Idle. White indicates no recorded run, green an uninterrupted completion, yellow an interrupted or held run. Colors do not certify a cut.
+
+In this simulated run the sender has accepted 54.3% of the file while estimated cutting progress is 47.8%. Lines can take different amounts of time.
+
+![Job monitor with a live position marker and separate progress estimates](docs/images/running.png)
 
 ## Optional joystick
 

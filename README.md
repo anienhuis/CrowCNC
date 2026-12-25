@@ -12,7 +12,24 @@ Built on **[FluidTouch 1.1.0 by Jason Yeager and contributors](https://github.co
 | Wire the serial link, check coordinates and run your first job | [Operator guide](USE.md) |
 | Fix a failed build, blank display, missing files or motion lockout | [Troubleshooting](TROUBLESHOOTING.md) |
 | Run offline checks and verify a fresh display | [Preview checks](TESTING.md) |
+| Customize your own fork with ChatGPT or Codex | [Step-by-step development guide](DEVELOP_WITH_CHATGPT.md) |
 | Modify or redistribute the project | [Provenance and license boundaries](CREDITS.md) |
+
+## Interface tour
+
+**Touchscreen** on a connected Genmitsu at rest. The left column shows work coordinates and the middle column shows machine coordinates. Idle and homing status are separate.
+
+![CrowPanel touchscreen showing Idle, Home unknown and G54 coordinates](docs/images/touchscreen.png)
+
+The browser screenshots use the actual dashboard with simulated files and telemetry. No machine was run for these examples.
+
+**Files** keeps the selected job and its preview visible as you browse the card.
+
+![Browser file manager with a selected sample job, preflight and XY toolpath](docs/images/files.png)
+
+**Status** shows elapsed time, estimated completion, live location and controls during a job.
+
+![Running job dashboard with progress, feed, position and toolpath](docs/images/running.png)
 
 ## What you get
 

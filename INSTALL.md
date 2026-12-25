@@ -73,6 +73,10 @@ For the dashboard, use an isolated trusted 2.4 GHz network. **Anyone with access
 3. Enter your destination network name exactly and its 8–63 byte passphrase. Press **Connect panel**. The temporary network disappears. Read the result on screen.
 4. Rejoin the destination network. Open [the dashboard](http://crowpanel.local/jobs) or the displayed IP followed by `/jobs`. Expect no machine connection with J11 unplugged.
 
+The setup page looks like this on a phone. Enter network details only on the temporary setup network.
+
+![Mobile Wi-Fi setup page showing blank network and passphrase fields](docs/images/setup.png)
+
 Setup expires after five minutes. A successful connection saves settings in local device preferences. Treat physical access and backups as sensitive. On later boots tap **Wi-Fi setup** within four seconds to change networks, or **Forget and stay offline** to replace the profile. A failed replacement leaves the previous profile available on restart. Forgetting a profile does not securely erase flash.
 
 ## 5. Check the panel alone

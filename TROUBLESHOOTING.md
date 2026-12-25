@@ -38,6 +38,7 @@ To **restore your own verified 16 MiB backup**, disconnect the CNC, confirm the 
 | Failure at the same line | Use **Check file**. Inspect the reported line and byte, including comments. Remove unsupported characters in CAM, shorten lines, export plain ASCII and preflight again. Repeated SD read failures warrant checking the card and power. |
 | Frame refused or preview unexpected | Verify units, selected WCS, homing, work zero, machine travel and programmed rapids. Compare with independent CAM simulation. Unsupported geometry or uncertain clearance means skip framing. |
 | Joystick disarmed | Check motion availability and centered axes, release every button and repeat the white hold and release. Conflicting inputs, stale samples and timeout can disarm it. A continuous deflection requires recentering after 60 seconds. |
+| Grbl reports `error:2` | Grbl expected a number or could not parse one. Inspect the actual rejected line and surrounding commands. A stored message can remain visible after the machine returns to Idle. See [Grbl error codes](https://github.com/gnea/grbl/blob/master/doc/csv/error_codes_en_US.csv). |
 | Job stopped | A failed, cancelled or reset job has no safe automatic line resume. Verify machine position and the stock before planning a new run. |
 
 ## Limits of the preview
