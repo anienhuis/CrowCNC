@@ -26,6 +26,10 @@ Here the machine reports Idle and the panel shows Home unknown. Confirm the refe
 
 ## Set up the work
 
+In the browser, open **Control → Machine setup**. The XY and Z selectors set independent step sizes. The values shown are examples. Check both before jogging.
+
+![Browser jog controls with XY arrows, separate Z controls and work coordinate selection](docs/images/jog.png)
+
 - **Control → Jog** moves axes. **Work XY0** and **Work Z0** move to existing coordinates. Zeroing changes the offset. Check which operation you are selecting before confirming.
 - Match the CAM origin and work system, commonly G54. Establish X/Y at the programmed reference. Z zero may be stock top or another CAM reference. Confirm units and displayed WPos.
 - For a conductive touch plate, verify the probe input changes on contact and releases before commanding motion. Measure plate thickness and confirm the saved value, feed, maximum travel and retract under **Probe**. Use the machine's supervised probing procedure with the router disabled. Remove the clip and plate, verify Z and ensure clearance. Abort if contact detection is unreliable.

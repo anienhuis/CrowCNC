@@ -23,6 +23,10 @@ Built on **[FluidTouch 1.1.0 by Jason Yeager and contributors](https://github.co
 
 The browser screenshots use the actual dashboard with simulated files and telemetry. No machine was run for these examples.
 
+**Control** offers separate XY and Z jog distances, directional buttons and moves to work zero.
+
+![Browser jog controls with XY arrows, separate Z controls and work coordinate selection](docs/images/jog.png)
+
 **Files** keeps the selected job and its preview visible as you browse the card.
 
 ![Browser file manager with a selected sample job, preflight and XY toolpath](docs/images/files.png)
