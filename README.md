@@ -21,6 +21,10 @@ Built on **[FluidTouch 1.1.0 by Jason Yeager and contributors](https://github.co
 
 ![CrowPanel touchscreen showing Idle, Home unknown and G54 coordinates](docs/images/touchscreen.png)
 
+**Control → Jog** on the touchscreen has separate step sizes and feed rates for XY and Z.
+
+![CrowPanel Jog screen with XY direction pad, Z arrows, step selectors and feed controls](docs/images/touchscreen-jog.png)
+
 The browser screenshots use the actual dashboard with simulated files and telemetry. No machine was run for these examples.
 
 **Control** offers separate XY and Z jog distances, directional buttons and moves to work zero.

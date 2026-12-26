@@ -26,6 +26,10 @@ Here the machine reports Idle and the panel shows Home unknown. Confirm the refe
 
 ## Set up the work
 
+On the touchscreen, open **Control → Jog**. The blue selections show the step sizes for XY and Z. Check both step sizes and feed rates before moving. The values shown are examples.
+
+![CrowPanel Jog screen with XY direction pad, Z arrows, step selectors and feed controls](docs/images/touchscreen-jog.png)
+
 In the browser, open **Control → Machine setup**. The XY and Z selectors set independent step sizes. The values shown are examples. Check both before jogging.
 
 ![Browser jog controls with XY arrows, separate Z controls and work coordinate selection](docs/images/jog.png)
