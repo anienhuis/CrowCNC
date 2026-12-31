@@ -8,6 +8,7 @@ Built on **[FluidTouch 1.1.0 by Jason Yeager and contributors](https://github.co
 
 | What you want to do | Read this |
 |---|---|
+| Print the enclosure, stand, dust plugs and GX12 adapter | [Enclosure files and assembly](enclosure/) |
 | Check your hardware, build on Windows, back up and flash the panel | [Installation](INSTALL.md) |
 | Wire the serial link, check coordinates and run your first job | [Operator guide](USE.md) |
 | Fix a failed build, blank display, missing files or motion lockout | [Troubleshooting](TROUBLESHOOTING.md) |
@@ -48,7 +49,7 @@ The browser screenshots use the actual dashboard with simulated files and teleme
 
 ## Before you invest time
 
-This is a source-only preview for builders comfortable checking wiring and recovering an ESP32 over USB. The development setup used this combination of hardware. The public variant has separate networking and update behavior and still needs a fresh-board test. Other display revisions, Basic, P4, other CNC boards and fourth-axis workflows are outside this preview. Enclosure files and Grbl firmware are separate.
+This is a source-only preview for builders comfortable checking wiring and recovering an ESP32 over USB. The development setup used this combination of hardware. The public variant has separate networking and update behavior and still needs a fresh-board test. Other display revisions, Basic, P4, other CNC boards and fourth-axis workflows are outside this preview. The optional [enclosure](enclosure/) is included. Grbl firmware is separate.
 
 **Self-service project.** No installation service, individual troubleshooting, response time or scheduled updates. Issues and Discussions are disabled. Fork the tagged source if you need changes. Keep a known-good backup.
 
