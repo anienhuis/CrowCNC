@@ -4,9 +4,9 @@ This build fits the **Elecrow CrowPanel Advance 7-inch V1.5** with a NULLLAB Min
 
 | Front | Rear |
 |---|---|
-| ![Front shell and stand](guide/Front.png) | ![Rear rails, stand and separate adapter](guide/Rear.png) |
+| ![CrowPanel status screen, joystick and buttons](guide/Front.png) | ![Rear rails, stand and separate adapter](guide/Rear.png) |
 
-The CAD views show printed parts only. The adapter mounts separately near the CNC. Colors distinguish parts. The revision numbers below identify the last change to each part. **Use these revisions together.**
+The renderings show the installed controls and a CrowCNC status screenshot. The CAD downloads contain only the printed parts. The adapter mounts separately near the CNC. The revision numbers below identify the last change to each part. **Use these revisions together.**
 
 [Printable files](stl/) · [FreeCAD assembly](cad/CrowPanel.FCStd) · [STEP assembly](cad/CrowPanel.step) · [Wiring PDF](guide/GX12_J11_Direct.pdf) · [Dust plug map PDF](guide/R9_Plug_Map.pdf)
 

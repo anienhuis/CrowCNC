@@ -2,11 +2,11 @@
 
 A touchscreen G-code sender for the **Elecrow CrowPanel Advance 7″ V1.5** and **Genmitsu 4040-PRO running Grbl 1.1h**. The panel reads jobs from its own microSD card and sends them over J11. The Genmitsu still runs Grbl. An optional browser dashboard manages files, previews paths and controls jobs.
 
-| Front · display and joystick openings | Rear · tilt stand and GX12 hood |
+| Front · status screen and joystick | Rear · tilt stand and GX12 hood |
 |---|---|
-| [![Front of the assembled CrowPanel enclosure on its stand](enclosure/guide/Front.png)](enclosure/) | [![Rear of the enclosure with hinge rails, dust plugs and the separate Genmitsu adapter](enclosure/guide/Rear.png)](enclosure/) |
+| [![CrowPanel on its stand with the status screen, joystick and four buttons](enclosure/guide/Front.png)](enclosure/) | [![Rear of the enclosure with hinge rails, dust plugs and the separate Genmitsu adapter](enclosure/guide/Rear.png)](enclosure/) |
 
-These FreeCAD views show the assembled printed parts with the electronics omitted. The small box mounts separately near the CNC.
+These renderings show the controller with the CrowCNC status screen and joystick installed. The small box mounts separately near the CNC.
 
 **[Enclosure files and assembly guide](enclosure/)** · [Printable STLs](enclosure/stl/) · [FreeCAD and STEP models](enclosure/cad/)
 
