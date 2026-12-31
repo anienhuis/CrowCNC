@@ -5,7 +5,7 @@ V=App.Vector
 here = Path(__file__).resolve().parent
 outdir = out = str(here / "generated") + os.sep
 os.makedirs(out,exist_ok=True)
-source=App.openDocument(str(here / "Inputs.FCStd"))
+source=App.openDocument(str(here.parent / "cad" / "CrowPanel_Master.FCStd"))
 def box(x,y,z,w,d,h):
  return Part.makeBox(w,d,h,V(x,y,z))
 def cyl(x,y,z,r,h):

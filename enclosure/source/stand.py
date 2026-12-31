@@ -5,7 +5,7 @@ from FreeCAD import Vector as V
 here = Path(__file__).resolve().parent
 out = here / "generated"
 out.mkdir(exist_ok=True)
-inputs = A.openDocument(str(here / "Inputs.FCStd"))
+inputs = A.openDocument(str(here.parent / "cad" / "CrowPanel_Master.FCStd"))
 def get(name):
     return inputs.getObject(name).Shape.copy()
 
@@ -84,4 +84,3 @@ for z0,direction in [(0,1),(8.6,-1)]:
  nut=nut.cut(lead)
 no=save('R16_Nut',nut);no.Placement=A.Placement(V(105,0,8),A.Rotation())
 doc.recompute()
-doc.saveAs(str(out/'R16_Parts.FCStd'))

@@ -8,7 +8,7 @@ This build fits the **Elecrow CrowPanel Advance 7-inch V1.5** with a NULLLAB Min
 
 The renderings show the installed controls and a CrowCNC status screenshot. The CAD downloads contain only the printed parts. The adapter mounts separately near the CNC. The revision numbers below identify the last change to each part. **Use these revisions together.**
 
-[Printable files](stl/) · [FreeCAD assembly](cad/CrowPanel.FCStd) · [STEP assembly](cad/CrowPanel.step) · [Wiring PDF](guide/GX12_J11_Direct.pdf) · [Dust plug map PDF](guide/R9_Plug_Map.pdf)
+[Printable files](stl/) · [FreeCAD assembly](cad/CrowPanel_Master.FCStd) · [STEP assembly](cad/CrowPanel.step) · [Wiring PDF](guide/GX12_J11_Direct.pdf) · [Dust plug map PDF](guide/R9_Plug_Map.pdf)
 
 ## Choose a print plate
 
@@ -89,7 +89,22 @@ Face the nail relief toward the joystick. On J9 and SD, the shorter lip faces th
 
 ## Design files and verification
 
-The FreeCAD and STEP assemblies contain 21 individual solids at a 25° display angle, including the optional covers and the separate adapter. These are editable solids without the original modeling history. The [source folder](source/) includes input solids and rebuild scripts for the stand, fasteners, hood and adapter. Run `python stand.py` and `python connectors.py` from that folder with a Python interpreter that can import FreeCAD, Part and MeshPart. Outputs go to `generated/`. Changes do not update the assembly or combined plates automatically.
+Open [CrowPanel_Master.FCStd](cad/CrowPanel_Master.FCStd) in FreeCAD (tested with 26.3). This is the editable source for all 21 printed components. The STEP file is a fixed 25° snapshot.
+
+- **01Tilting controller** includes the shell, rails, connector hood and nine optional covers. Expand the front body for the linked R15 chamfer and the indexed rail for its sketches and features. Other inherited solids accept further modeling but lack their original feature history.
+- **02 Stand and pivots** uses one bolt and one nut design. The right copies follow the left geometry. Change Parameters → Tilt to preview a different angle around the hinge. The saved position is 25°. This is a positioned assembly without a joint solver.
+- **03 Genmitsu adapter** sits beside the stand. Hardware groups illustrate fit and are excluded from the print list. Keep **90 Generator inputs and fit gauge** hidden during normal work.
+
+### Rebuilding individual meshes
+
+Save the master before rebuilding. From [source](source/), use FreeCAD’s bundled Python with the FreeCAD, Part and MeshPart modules available.
+
+```sh
+python stand.py
+python connectors.py
+```
+
+The scripts read hidden input solids from the master. They generate the R16 stand, bolt and nut, R17 hood and R18 base and lid in source/generated/. They do not export edits to the finished bodies or update the assembly and combined plates automatically. Export edited bodies separately and check print orientation in your slicer. For the nine dust covers, use the [R9 plate](stl/R9_DustPlugs.stl) and [placement map](guide/R9_Plug_Map.pdf).
 
 All supplied meshes passed closed-mesh checks. The builder confirmed the direct J11 harness works and selected the snug plug sample. Stand clearances were checked in CAD at 10°, 25° and 40°. Physical stability of the revised stand, repeated hinge release and fit of every production plug still require hands-on verification.
 
