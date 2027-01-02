@@ -2,7 +2,7 @@
 
 ## Offline checks for contributors
 
-With Python 3.11 and a C++17 compiler in PATH, use `python tools/test_host.py` for g++ or `python tools/test_host.py zig c++` for Zig. These nine suites run without hardware or a serial port. They cover geometry and framing, homing observations, job state, simulated streaming, preflight, action guards, panel names joystick events and the GRBL terminal. The inherited ESP-NOW and XModem tests are outside this target.
+With Python 3.11 and a C++17 compiler in PATH, use `python tools/test_host.py` for g++ or `python tools/test_host.py zig c++` for Zig. These nine suites run without hardware or a serial port. They cover geometry and framing, homing observations, job state, simulated streaming, preflight, action guards, panel names, joystick events and the GRBL terminal. The inherited ESP-NOW and XModem tests are outside this target.
 
 Run the [Windows build](INSTALL.md) separately. A successful compile cannot demonstrate electrical compatibility, touch behavior, controller readiness or safe motion.
 

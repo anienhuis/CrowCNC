@@ -17,7 +17,7 @@ git diff --cached --check
 git push -u origin HEAD
 ```
 
-Open a pull request targeting `anienhuis/CrowCNC:main`. Explain why the change is needed and how you verified it. GitHub runs the eight offline C++ suites on a hosted runner. These checks do not build device firmware or exercise hardware. For mechanical changes, check the CAD and print exports separately.
+Open a pull request targeting `anienhuis/CrowCNC:main`. Explain why the change is needed and how you verified it. GitHub runs the offline C++ suites on a hosted runner. These checks do not build device firmware or exercise hardware. For mechanical changes, check the CAD and print exports separately.
 
 Resolve review conversations and check the final diff and test results before merging. Maintainers can squash and merge their own pull requests. Independent approval is optional. Merging does not authorize deployment or machine operation.
 
