@@ -120,7 +120,12 @@ void setup()
     // Seed a real FluidTouch profile so its own settings screens can save and
     // reload the probe and jog defaults. Stock FluidTouch uses different NVS keys.
     MachineConfig benchMachine;
-    if (!MachineConfigManager::getMachine(0, benchMachine) || benchMachine.connection_type != CONN_USB_CDC) {
+    // Owner upgrades must preserve existing probe, jog and axis preferences.
+    bool seedProfile = !MachineConfigManager::getMachine(0, benchMachine);
+#ifndef CROWCNC_OWNER_BUILD
+    seedProfile = seedProfile || benchMachine.connection_type != CONN_USB_CDC;
+#endif
+    if (seedProfile) {
         benchMachine = MachineConfig();
         strcpy(benchMachine.name, "GRBL J11");
         benchMachine.connection_type = CONN_USB_CDC;

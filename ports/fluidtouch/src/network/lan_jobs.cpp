@@ -44,7 +44,12 @@ void advertisePanel() {
 }
 
 void panelFields(JsonDocument &doc) {
+#ifdef CROWCNC_OWNER_BUILD
+    doc["firmwareVersion"] = "CrowCNC 0.1.0-preview.1 (OTA)";
+    doc["ownerUpdates"] = true;
+#else
     doc["firmwareVersion"] = "CrowCNC 0.1.0-preview.1";
+#endif
     doc["panelName"] = panel.display;
     doc["panelHost"] = panel.host;
     doc["mdnsActive"] = advertised;
@@ -1332,6 +1337,11 @@ function previewName(){
   saveName.textContent=savingName?'Saving…':identity&&!changed&&!identity.mdnsActive?'Retry mDNS':'Save name';
 }
 function showIdentity(s,reset=false){
+  if(s.ownerUpdates && !document.getElementById('owner-update')){
+    const link=document.createElement('a');
+    link.id='owner-update';link.href='/firmware';link.textContent='Firmware update';
+    document.querySelector('a[href="/display"]').after(link);
+  }
   if(!s.panelName)return;
   if(!reset&&identity&&s.panelName===identity.panelName&&s.panelIP===identity.panelIP&&s.mdnsActive===identity.mdnsActive){
     previewName();

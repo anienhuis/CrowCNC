@@ -53,7 +53,7 @@ The browser screenshots use the actual dashboard with simulated files and teleme
 - Touchscreen status, jogging, work offsets, Z probing, SD streaming and job controls.
 - Browser file selection, sorting, upload, deletion, preflight, XY preview, framing and progress estimates.
 - Optional NULLLAB I²C joystick. The touchscreen works without it.
-- Offline startup. Optional **unauthenticated** LAN controls require an isolated network. USB updates only.
+- Offline startup. Optional **unauthenticated** LAN controls require an isolated network. USB updates by default. See [optional owner builds](OWNER_BUILD.md) for authenticated local updates and legacy Wi-Fi compatibility.
 
 ## Before you invest time
 

@@ -13,6 +13,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+      - run: python3 tools/test_wifi.py
       - run: python3 tools/test_host.py
       - run: node ports/fluidtouch/sim/tools/test_web_terminal.js
       - run: node ports/fluidtouch/sim/tools/test_web_rotary_jog.js

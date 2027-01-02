@@ -46,14 +46,52 @@ bool joinNetwork(const String &profile) {
 }
 }
 
+#ifdef CROWCNC_OWNER_BUILD
+// Read the production profile without writing to its namespace.
+namespace {
+static bool decode(const String &hex, String &value) {
+    if (hex.isEmpty() || hex.length() % 2) return false;
+    for (size_t i = 0; i < hex.length(); i += 2) {
+        const char pair[] = {hex[i], hex[i + 1], 0};
+        if (!isxdigit(pair[0]) || !isxdigit(pair[1])) return false;
+        const char decoded = static_cast<char>(strtoul(pair, nullptr, 16));
+        if (!decoded) return false;
+        value += decoded;
+    }
+    return true;
+}
+
+
+static String legacyNetwork() {
+    Preferences storage;
+    if (!storage.begin("pendant-wifi", true)) return String();
+    const String encoded = storage.getString("credentials");
+    storage.end();
+    const int space = encoded.indexOf(' ');
+    String ssid;
+    String key;
+    if (space <= 0 || !decode(encoded.substring(0, space), ssid) ||
+        !decode(encoded.substring(space + 1), key) || ssid.length() > 32 || key.length() > 63) return String();
+    return ssid + "\n" + key;
+}
+
+}
+
+#endif
 // Called once before creation of the main UI and before servicing J11.
 // Never run the machine dashboard and the setup access point together.
 bool LanJobs::connectSavedBenchNetwork() {
     WiFi.persistent(false);
     WiFi.mode(WIFI_OFF);
     Preferences prefs;
-    if (!prefs.begin("crowcnc-net", false)) return false;
-    String profile = prefs.getString("network", "");
+    const bool writable = prefs.begin("crowcnc-net", false);
+    String profile = writable ? prefs.getString("network", "") : String();
+#ifdef CROWCNC_OWNER_BUILD
+    if (profile.isEmpty()) profile = legacyNetwork();
+#else
+    if (!writable) return false;
+#endif
+    if (!writable && profile.length()) return joinNetwork(profile);
     auto page = lv_obj_create(lv_screen_active());
     lv_obj_set_size(page, 800, 480);
     lv_obj_set_style_text_font(page, &lv_font_montserrat_20, 0);
