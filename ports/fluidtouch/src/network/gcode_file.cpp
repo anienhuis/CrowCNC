@@ -16,6 +16,16 @@ bool readGcodeBounds(File &file, GcodeBoundsReader &reader, unsigned &lineNumber
         JobHistory::previewKey = "";
         JobHistory::plan = {};
     }
+    bool planar = true;
+    auto consume = [&]() {
+        line[used] = 0;
+        if (GcodeBoundsReader::hasRotaryWord(line)) {
+            reader.rotary = true;
+            return false;
+        }
+        if (planar && !reader.readLine(line)) planar = false;
+        return true;
+    };
     while (remaining) {
         serviceController();
         const size_t count = file.read(block, std::min(remaining, sizeof(block)));
@@ -23,12 +33,11 @@ bool readGcodeBounds(File &file, GcodeBoundsReader &reader, unsigned &lineNumber
         remaining -= count;
         for (size_t i = 0; i < count; ++i) {
             if (block[i] == '\n') {
-                line[used] = '\0';
-                if (!reader.readLine(line)) return false;
-                if (planning) JobHistory::plan.sample(double(total - remaining - count + i + 1) / total,
+                if (!consume()) return false;
+                if (planning && planar) JobHistory::plan.sample(double(total - remaining - count + i + 1) / total,
                                                        reader.bounds.estimatedSeconds);
                 used = 0;
-                ++lineNumber;
+                if (planar) ++lineNumber;
             } else {
                 if (!block[i] || used == sizeof(line) - 1) return false;
                 line[used++] = static_cast<char>(block[i]);
@@ -38,7 +47,7 @@ bool readGcodeBounds(File &file, GcodeBoundsReader &reader, unsigned &lineNumber
     }
     serviceController();
     line[used] = '\0';
-    if ((used && !reader.readLine(line)) || !reader.bounds.hasPosition) return false;
+    if ((used && !consume()) || !planar || !reader.bounds.hasPosition) return false;
     if (planning) {
         JobHistory::plan.sample(1, reader.bounds.estimatedSeconds);
         JobHistory::previewKey = JobHistory::recordPath(file.path(), total, file.getLastWrite());

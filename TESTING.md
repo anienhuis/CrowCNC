@@ -6,6 +6,10 @@ With Python 3.11 and a C++17 compiler in PATH, use `python tools/test_host.py` f
 
 Run the [Windows build](INSTALL.md) separately. A successful compile cannot demonstrate electrical compatibility, touch behavior, controller readiness or safe motion.
 
+## Rotary file checks
+
+Install Node.js 20 or newer alongside the host compiler. The host runner also executes `node ports/fluidtouch/sim/tools/test_rotary_preview.js`. The synthetic handle checks twelve flutes, two rings and reset. Verify on an isolated display that selecting a file containing a numeric A word suppresses planar framing, including after unsupported earlier lines.
+
 ## First-board acceptance checklist
 
 Do these checks with J11 unplugged and the CNC off. Keep network details and backups private.

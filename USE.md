@@ -52,6 +52,12 @@ The browser example below uses synthetic files. The selected row stays highlight
 
 ![File selection, XY limits and toolpath legend](docs/images/files.png)
 
+## Preview a rotary file
+
+Open **Files** on the LAN dashboard and select a job. The reader ignores comments and detects numeric A words even after an unsupported line. Rotary files skip planar bounds and Draw Frame. Use **3D rotary** or try the built-in handle demo without running a job. Check the stock size, origin and cutter dimensions before interpreting the preview.
+
+The viewer assumes rotation around X, initial A0 and centered Y0. It interprets absolute metric linear paths (G21, G90, G0/G1). Material removal is approximate. Warnings do not establish toolholder clearance, travel limits, workholding or safe machining. Stop if the parser rejects the file or the setup differs.
+
 ## Run and supervise
 
 Prove the program with your machine's established supervised dry-run procedure before cutting. Recheck tool, offsets, spindle procedure, stock security, travel, feed and clearance. Confirm the exact filename, connected Idle state and released probe before choosing **Start**. Stay at the machine.
