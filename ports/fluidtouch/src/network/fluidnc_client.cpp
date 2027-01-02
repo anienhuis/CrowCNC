@@ -2,6 +2,7 @@
 #include "network/panel_actions.h"
 #include "network/fluidnc_client.h"
 #include "network/grbl_job.h"
+#include "network/grbl_terminal.h"
 #include "network/grbl_reconnect.h"
 #include "network/job_history.h"
 #include "network/job_check.h"
@@ -10,6 +11,7 @@
 #include "network/frame_travel.h"
 #include "network/xmodem_sender.h"
 #include "ui/ui_common.h"
+#include "ui/tabs/control/ui_tab_control_joystick.h"
 #include "ui/tabs/control/ui_tab_control_probe.h"
 #include "config.h"
 #include "debug_log.h"
@@ -77,7 +79,7 @@ char commissioningReply[128] = {};
 char commissioningError[128] = {};
 char commissioningStatus[256] = {};
 char commissioningVersion[96] = {};
-constexpr int commissioningSettingIds[] = {3, 5, 6, 10, 13, 20, 21, 22, 23, 24, 25, 26, 27, 130, 131, 132, 133};
+constexpr int commissioningSettingIds[] = {3, 5, 6, 10, 13, 20, 21, 22, 23, 24, 25, 26, 27, 103, 113, 123, 130, 131, 132, 133};
 float commissioningSettings[sizeof(commissioningSettingIds) / sizeof(int)];
 bool commissioningSettingSeen[sizeof(commissioningSettingIds) / sizeof(int)];
 uint32_t commissioningSettingsRequested = 0;
@@ -207,8 +209,9 @@ enum class StartStatus { barrier, request, waiting };
 StartStatus startStatus = StartStatus::barrier;
 uint32_t syncDeadline = 0;
 bool cancelledHold = false;
-enum class SetupReply { none, barrier, drainBarrier, jogReady, originStatus, command, parser, status, probeCheck, probeSettings, probe, probePosition, offset, retract, restore };
+enum class SetupReply { none, barrier, drainBarrier, jogReady, rotaryStatus, originStatus, command, parser, status, probeCheck, probeSettings, probe, probePosition, offset, retract, restore };
 SetupReply setupReply = SetupReply::none;
+GrblTerminal terminal;
 enum class Stick { none, touch, pad };
 Stick owner = Stick::none;
 Stick rejectedStick = Stick::none;
@@ -226,6 +229,13 @@ bool stickAllowed(const FluidNCStatus &s) {
         !strncmp(commissioningStatus,"<Idle|",6) && strchr(commissioningStatus,'>') &&
         (strstr(commissioningStatus,"|FS:0,0|") || strstr(commissioningStatus,"|FS:0,0>")) &&
         !strstr(commissioningStatus,"|Pn:");
+}
+bool setupRotary = false;
+float rotaryStart[4];
+uint32_t rotaryTimeoutMs = 0;
+bool rotaryReady(const FluidNCStatus &s, const char *report, float (&position)[4]) {
+    return UICommon::isAAxisEnabled() && !UITabControlJoystick::padArmed() &&
+        owner==Stick::none && stickAllowed(s) && PanelActions::rotaryPosition(report,position);
 }
 bool setupWorkOrigin = false;
 bool verifyCoordinate = false;
@@ -565,6 +575,7 @@ bool FluidNCClient::connect(const MachineConfig &config) {
 }
 
 void FluidNCClient::disconnect() {
+    terminal.fail("Disconnected. Check $$ before retrying a write.");
     homeStatus.invalidate("Home All has not been confirmed on this connection.");
     LOG_PRINTLN("[FluidNC] Disconnecting");
     if (isClassicGrbl()) {
@@ -699,6 +710,7 @@ bool FluidNCClient::stopCommissioningMotion() {
     const bool sent = activeStream->write(static_cast<uint8_t>(0x18)) == 1;
     commissioningMotion = false;
     frameOffsetSeen = false;
+    terminal.fail("Controller reset. Check $$ before retrying a write.");
     commissioningResult = sent ? "Reset sent; motion disabled" : "Reset write failed";
     if (probing) probeResult = "Probe stopped";
     probing = false;
@@ -767,7 +779,7 @@ const char *FluidNCClient::startLocalGrblFrame(const char *path, bool clearanceC
     if (!file || file.isDirectory()) return "File unavailable.";
     GcodeBoundsReader reader;
     unsigned line = 1;
-    if (!readGcodeBounds(file, reader, line, FluidNCClient::loop)) return "Could not verify the file's XY bounds.";
+    if (!readGcodeBounds(file, reader, line, FluidNCClient::loop)) return reader.rotary ? "Draw Frame is unavailable for rotary jobs." : "Could not verify XY bounds.";
     const auto &b = reader.bounds;
     const char *wcs = currentStatus.modal_wcs;
     if (strlen(wcs) != 3 || wcs[0] != 'G' || wcs[1] != '5' || wcs[2] < '4' || wcs[2] > '9' ||
@@ -861,8 +873,33 @@ bool FluidNCClient::joystick(float x, float y, float z, bool pad) {
     return true;
 }
 
+const char *FluidNCClient::startTerminal(const String &command, uint32_t &ticket) {
+    if (!GrblTerminal::valid(command.c_str(), command.length()))
+        return "Use ?, $$, $G, $I or a numeric setting such as $103=value.";
+    if (!isGrblCommissioning() || !activeStream || !commissioningMotionEnabled() ||
+        !currentStatus.isIdle() || millis()-commissioningLastStatus>=600 || syncingStart ||
+        localJob.active() || cancelledHold || benchSetupBusy() || probing ||
+        owner!=Stick::none || UITabControlJoystick::padArmed() || isXModemTransfer)
+        return "Requires a fresh Idle report. Finish jobs, setup and jogging first.";
+    if (command.indexOf('=')>=0 && !stickAllowed(currentStatus))
+        return "Stop the spindle and release all inputs before changing settings.";
+    if (!terminal.begin(command.c_str(),command.length())) return "Terminal busy.";
+    ticket=terminal.ticket;
+    setupDeadline=millis()+4500;
+    if (!localIO.write("$I\n")) {
+        terminal.fail("Serial link unavailable.");
+        return terminal.output;
+    }
+    return nullptr;
+}
+
+const char *FluidNCClient::terminalReply(uint32_t ticket) {
+    if (!ticket || ticket!=terminal.ticket) return "Response expired. Check GRBL before trying again.";
+    return terminal.busy() ? nullptr : terminal.output;
+}
+
 bool FluidNCClient::benchSetupBusy() {
-    return setupReply != SetupReply::none;
+    return terminal.busy() || setupReply != SetupReply::none;
 }
 
 const char *FluidNCClient::setupFeedback() { return commissioningResult; }
@@ -933,6 +970,7 @@ bool FluidNCClient::startBenchSetup(const char *line, bool refreshWcs) {
     // and its acknowledgement as the barrier before accepting this action's ok.
     if (!localIO.write("$I\n")) return false;
     padDraining=false;
+    setupRotary = false;
     setupWorkOrigin = false;
     verifyCoordinate = false;
     if (isGrblCommissioning()) frameOffsetSeen = false;
@@ -946,6 +984,38 @@ bool FluidNCClient::startBenchSetup(const char *line, bool refreshWcs) {
         commissioningError[0] = '\0';
     }
     return true;
+}
+
+int FluidNCClient::rotaryFeedLimit() {
+    if (!isGrblCommissioning()) return RotaryJog::maxFeed;
+    if (commissioningSettingsComplete) {
+        for (size_t i=0; i<sizeof(commissioningSettingIds)/sizeof(int); ++i)
+            if (commissioningSettingIds[i]==113 && commissioningSettingSeen[i])
+                return RotaryJog::limit(commissioningSettings[i]);
+    }
+    return 0;
+}
+
+bool FluidNCClient::canJogRotary() {
+    float position[4];
+    return isGrblCommissioning() && !benchSetupBusy() && !syncingStart && !localJob.active() &&
+        !cancelledHold && !probing && rotaryReady(currentStatus,commissioningStatus,position);
+}
+
+const char *FluidNCClient::jogRotary(float degrees, int feed) {
+    char line[64];
+    const int limit = rotaryFeedLimit();
+    if (!limit) return "Waiting for a valid GRBL A feed limit ($113).";
+    if (!PanelActions::rotaryCommand(line,degrees,feed,limit))
+        return "Choose an A step up to 90 degrees and a feed from 50 to the displayed A limit.";
+    if (!canJogRotary() || !PanelActions::rotaryPosition(commissioningStatus,rotaryStart))
+        return "Check A is enabled, pad disarmed, fresh four-axis Idle, spindle off and inputs clear.";
+    if (!startBenchSetup(line,false)) return "Machine busy or disconnected.";
+    setupRotary=true;
+    // Allow even a 90-degree move at the minimum 50 degrees/minute to finish.
+    rotaryTimeoutMs=5000u+static_cast<uint32_t>(std::ceil(std::fabs(degrees)*60000.0f/feed));
+    setupDeadline=millis()+2000;
+    return nullptr;
 }
 
 const char *FluidNCClient::jogToWorkOrigin(WorkOrigin axes, int feed, bool clearanceConfirmed,
@@ -1428,7 +1498,7 @@ void FluidNCClient::loop() {
         // Fallback polling over active serial stream
         if (!autoReportingAttempted && !autoReportingEnabled) {
             uint32_t now = millis();
-            if (!(syncingStart && startStatus == StartStatus::request) &&
+            if (!terminal.saving() && !(syncingStart && startStatus == StartStatus::request) &&
                 now - lastPollingMs >= (isClassicGrbl() ? 250u : 1000u)) {
                 sendRaw("?");
                 lastPollingMs = now;
@@ -1463,7 +1533,9 @@ void FluidNCClient::loop() {
                 sendSetupLine(SetupReply::command,pendingSetupLine.c_str());
             homeStatus.tick(nowMs);
             if (!currentStatus.is_connected && !checkBootHome) homeStatus.invalidate("Home All has not been confirmed on this connection.");
-            if (benchSetupBusy() && (!currentStatus.is_connected ||
+            if (terminal.busy() && (!currentStatus.is_connected || static_cast<int32_t>(nowMs-setupDeadline)>=0))
+                terminal.fail("No GRBL response. Check $$ before retrying a write.");
+            if (setupReply != SetupReply::none && (!currentStatus.is_connected ||
                 static_cast<int32_t>(nowMs - setupDeadline) >= 0)) {
                 if (owner != Stick::none) rejectedStick = owner;
                 if (isGrblCommissioning()) commissioningResult = "Setup did not complete";
@@ -1685,6 +1757,7 @@ void FluidNCClient::sendCommand(const char* command) {
 
     if (isClassicGrbl() && benchSetupBusy() && strcmp(command, "?") != 0) {
         if (command[0] != '\x18' || command[1] != '\0') return;
+        terminal.fail("Interrupted by reset.");
         if (probing) probeResult = "Probe reset";
         probing = false;
         owner = Stick::none;
@@ -2398,7 +2471,27 @@ void FluidNCClient::processUartLine(char* line) {
         }
     }
     if (isClassicGrbl()) {
-        if (benchSetupBusy()) {
+        if (terminal.busy()) {
+            if (terminalCallback && payload[0]!='<' && terminal.phase!=GrblTerminal::Phase::barrier)
+                terminalCallback(payload);
+            if (static_cast<int32_t>(millis()-setupDeadline)>=0)
+                terminal.fail("Timed out. Check $$ before retrying a write.");
+            const bool safe = stickAllowed(currentStatus) && !UITabControlJoystick::padArmed() &&
+                !strncmp(payload,"<Idle|",6) && !strstr(payload,"|Pn:") &&
+                (strstr(payload,"|FS:0,0|") || strstr(payload,"|FS:0,0>"));
+            if (const char *out=terminal.receive(payload, terminal.writing ? safe : currentStatus.isIdle())) {
+                if (terminal.saving()) {
+                    // Never authorize a later move or frame from pre-write settings.
+                    commissioningSettingsComplete=false;
+                    memset(commissioningSettingSeen,0,sizeof(commissioningSettingSeen));
+                    commissioningSettingsRequested=millis();
+                    frameOffsetSeen=false;
+                    homeStatus.invalidate("Settings edited. Verify homing and axis calibration.");
+                }
+                if (!localIO.write(out)) terminal.fail("Serial write failed. Check $$ before retrying.");
+            }
+        }
+        if (setupReply != SetupReply::none) {
             if (strncmp(payload, "error:", 6) == 0 || strncmp(payload, "ALARM:", 6) == 0 ||
                 strncmp(payload, "Grbl ", 5) == 0) {
                 if (owner != Stick::none) rejectedStick = owner;
@@ -2427,6 +2520,7 @@ void FluidNCClient::processUartLine(char* line) {
                         setupReply = SetupReply::none;
                         commissioningResult = "Unlock cancelled: alarm or inputs changed";
                     } else if (probing) sendSetupLine(SetupReply::probeCheck, "$G\n");
+                    else if (setupRotary) sendSetupLine(SetupReply::rotaryStatus, "?");
                     else if (setupWorkOrigin) {
                         setupDeadline = millis() + 4000;
                         sendSetupLine(SetupReply::originStatus, "?");
@@ -2547,6 +2641,19 @@ void FluidNCClient::processUartLine(char* line) {
             localIO.uninterrupted = false;
         localJob.receive(payload, millis());
         handleLine(payload);
+        if (setupReply == SetupReply::rotaryStatus && payload[0]=='<') {
+            float pos[4];
+            bool ok = static_cast<int32_t>(setupDeadline-millis())>0 &&
+                      rotaryReady(currentStatus,payload,pos);
+            for (int i=0;ok && i<4;i++) ok=pos[i]==rotaryStart[i];
+            if (ok) {
+                setupDeadline=millis()+rotaryTimeoutMs;
+                sendSetupLine(SetupReply::command,pendingSetupLine.c_str());
+            } else {
+                setupReply=SetupReply::none;
+                commissioningResult="A jog cancelled: position or machine state changed";
+            }
+        }
         if (setupReply == SetupReply::originStatus && payload[0] == '<' && strchr(payload, '>')) {
             const auto &s = currentStatus;
             const bool physical = isGrblCommissioning();

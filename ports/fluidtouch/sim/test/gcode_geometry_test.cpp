@@ -7,6 +7,11 @@
 #include <limits>
 
 static void testBoundsAndArcs() {
+    assert(GcodeBoundsReader::hasRotaryWord("G01X16Y0a-30.5"));
+    assert(GcodeBoundsReader::hasRotaryWord("G0 A (index) +90"));
+    assert(GcodeBoundsReader::hasRotaryWord("A0"));
+    assert(!GcodeBoundsReader::hasRotaryWord("(A123) G0X1 ; A90"));
+    assert(!GcodeBoundsReader::hasRotaryWord("G1 X2 Y3"));
     GcodeBoundsReader reader;
     assert(reader.readLine("G21G90G17G55 (metric)"));
     assert(reader.readLine("G0X0Y0"));

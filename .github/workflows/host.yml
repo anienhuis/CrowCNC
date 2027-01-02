@@ -15,3 +15,5 @@ jobs:
           persist-credentials: false
       - run: python3 tools/test_wifi.py
       - run: python3 tools/test_host.py
+      - run: node ports/fluidtouch/sim/tools/test_web_terminal.js
+      - run: node ports/fluidtouch/sim/tools/test_web_rotary_jog.js

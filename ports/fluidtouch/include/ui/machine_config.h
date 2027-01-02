@@ -2,6 +2,7 @@
 #define MACHINE_CONFIG_H
 
 #include <Arduino.h>
+#include "network/rotary_jog.h"
 #include "network/espnow_link.h"
 
 #define MAX_MACHINES 4
@@ -86,7 +87,7 @@ struct MachineConfig {
         fluidnc_url[0] = '\0';
         strcpy(jog_xy_steps, "100,50,10,5,1,0.1");
         strcpy(jog_z_steps, "20,10,5,1,0.1");
-        strcpy(jog_a_steps, "50,25,10,1,0.1");
+        strcpy(jog_a_steps, RotaryJog::presets);
     }
 };
 

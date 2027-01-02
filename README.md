@@ -57,7 +57,7 @@ The browser screenshots use the actual dashboard with simulated files and teleme
 
 ## Before you invest time
 
-This is a source-only preview for builders comfortable checking wiring and recovering an ESP32 over USB. The development setup used this combination of hardware. The public variant has separate networking and update behavior and still needs a fresh-board test. Other display revisions, Basic, P4, other CNC boards and fourth-axis workflows are outside this preview. The optional [enclosure](enclosure/) is included. Grbl firmware is separate.
+This is a source-only preview for builders comfortable checking wiring and recovering an ESP32 over USB. The development setup used this combination of hardware. The public variant has separate networking and update behavior and still needs a fresh-board test. Optional A-axis controls require compatible four-coordinate Grbl hardware. See [operation and limitations](USE.md#optional-a-axis). Other display revisions, Basic, P4 and other CNC boards are outside this preview. The optional [enclosure](enclosure/) is included. Grbl firmware is separate.
 
 **Self-service project.** No installation service, individual troubleshooting, response time or scheduled updates. Issues and Discussions are disabled. Fork the tagged source if you need changes. Keep a known-good backup.
 
