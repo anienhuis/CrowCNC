@@ -20,7 +20,7 @@ int UITabSettingsJog::max_z_feed = 1000;
 int UITabSettingsJog::max_a_feed = 1000;
 char UITabSettingsJog::xy_steps[64] = "100,50,10,5,1,0.1";
 char UITabSettingsJog::z_steps[64] = "20,10,5,1,0.1";
-char UITabSettingsJog::a_steps[64] = "50,25,10,1,0.1";
+char UITabSettingsJog::a_steps[64] = "0.1,1,5,10,45,90";
 
 // Keyboard
 lv_obj_t *UITabSettingsJog::keyboard = nullptr;
@@ -617,7 +617,7 @@ static void btn_save_jog_event_handler(lv_event_t *e) {
         const char *max_a_feed_text = ta_max_a_feed ? lv_textarea_get_text(ta_max_a_feed) : "3000";
         const char *xy_steps_text = lv_textarea_get_text(ta_xy_steps);
         const char *z_steps_text = lv_textarea_get_text(ta_z_steps);
-        const char *a_steps_text = ta_a_steps ? lv_textarea_get_text(ta_a_steps) : "1,10,50";
+        const char *a_steps_text = ta_a_steps ? lv_textarea_get_text(ta_a_steps) : RotaryJog::presets;
 
         // Validate and update
         float xy_step_val = atof(xy_step_text);
@@ -636,7 +636,7 @@ static void btn_save_jog_event_handler(lv_event_t *e) {
         if (z_step_val < 0.1f) z_step_val = 0.1f;
         if (z_step_val > 100.0f) z_step_val = 100.0f;
         if (a_step_val < 0.1f) a_step_val = 0.1f;
-        if (a_step_val > 100.0f) a_step_val = 100.0f;
+        if (a_step_val > RotaryJog::maxStep) a_step_val = RotaryJog::maxStep;
         if (xy_feed_val < 100) xy_feed_val = 100;
         if (xy_feed_val > 10000) xy_feed_val = 10000;
         if (z_feed_val < 50) z_feed_val = 50;
@@ -674,7 +674,9 @@ static void btn_save_jog_event_handler(lv_event_t *e) {
             return;
         }
         
-        if (UICommon::isAAxisEnabled() && !validateStepList(a_steps_text, error_msg, sizeof(error_msg))) {
+        float checked_steps[RotaryJog::count];
+        if (UICommon::isAAxisEnabled() && !RotaryJog::parse(a_steps_text, checked_steps)) {
+            snprintf(error_msg,sizeof(error_msg),"Use 1 to 6 steps from 0.001 to 90 degrees.");
             if (status_label != nullptr) {
                 char full_msg[80];
                 snprintf(full_msg, sizeof(full_msg), "A Steps: %s", error_msg);

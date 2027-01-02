@@ -69,7 +69,7 @@ bool UITabControlJog::is_z_mode = true;  // Default to Z mode
 // A-axis UI references
 lv_obj_t *UITabControlJog::a_step_label = nullptr;
 lv_obj_t *UITabControlJog::a_step_display_label = nullptr;
-lv_obj_t *UITabControlJog::a_step_buttons[5] = {nullptr, nullptr, nullptr, nullptr, nullptr};
+lv_obj_t *UITabControlJog::a_step_buttons[RotaryJog::count] = {};
 lv_obj_t *UITabControlJog::a_feedrate_label = nullptr;
 lv_obj_t *UITabControlJog::btn_a_up = nullptr;
 lv_obj_t *UITabControlJog::btn_a_down = nullptr;
@@ -89,7 +89,7 @@ int UITabControlJog::a_current_feed = 1000;
 // Step value arrays (parsed from settings) - max 5 values per axis
 float UITabControlJog::xy_step_values[6] = {};
 float UITabControlJog::z_step_values[5] = {};
-float UITabControlJog::a_step_values[5] = {};
+float UITabControlJog::a_step_values[RotaryJog::count] = {};
 int UITabControlJog::xy_step_count = 0;
 int UITabControlJog::z_step_count = 0;
 int UITabControlJog::a_step_count = 0;
@@ -128,6 +128,9 @@ void UITabControlJog::create(lv_obj_t *tab) {
         a_current_step = UITabSettingsJog::getDefaultAStep();
         a_current_feed = UITabSettingsJog::getDefaultAFeed();
         a_current_step_index = findClosestStepIndex(a_step_values, a_step_count, a_current_step);
+        if (a_step_count) a_current_step = a_step_values[a_current_step_index];
+        const int rateLimit = FluidNCClient::rotaryFeedLimit();
+        if (rateLimit && a_current_feed > rateLimit) a_current_feed = rateLimit;
     }
 
     // Calculate available height - Control tab content area is ~370px
@@ -538,11 +541,11 @@ void UITabControlJog::create(lv_obj_t *tab) {
         lv_obj_set_pos(a_step_label, 395, 9);  // Same position as Z step label
         lv_obj_add_flag(a_step_label, LV_OBJ_FLAG_HIDDEN);  // Hidden by default
 
-        // A Step size selection - VERTICAL buttons (same positions as Z)
+        // A Step size selection - VERTICAL buttons
         for (int i = 0; i < a_step_count; i++) {
             lv_obj_t *btn_step = lv_button_create(tab);
-            lv_obj_set_size(btn_step, 45, 45);
-            lv_obj_set_pos(btn_step, 395, 30 + i * 50);
+            lv_obj_set_size(btn_step, 45, a_step_count == 6 ? 36 : 45);
+            lv_obj_set_pos(btn_step, 395, 30 + i * (a_step_count == 6 ? 41 : 50));
             lv_obj_add_event_cb(btn_step, a_step_button_event_cb, LV_EVENT_CLICKED, (void*)(intptr_t)i);
             lv_obj_add_flag(btn_step, LV_OBJ_FLAG_HIDDEN);  // Hidden by default
 
@@ -613,7 +616,7 @@ void UITabControlJog::create(lv_obj_t *tab) {
         update_a_step_display();
 
         a_feed_unit = lv_label_create(tab);
-        lv_label_set_text(a_feed_unit, "mm/min");
+        lv_label_set_text(a_feed_unit, FluidNCClient::isGrblCommissioning() ? "deg/min" : "mm/min");
         lv_obj_set_style_text_font(a_feed_unit, &lv_font_montserrat_14, 0);
         lv_obj_set_pos(a_feed_unit, 505, 280);
         lv_obj_add_flag(a_feed_unit, LV_OBJ_FLAG_HIDDEN);  // Hidden by default
@@ -1131,6 +1134,18 @@ void UITabControlJog::a_jog_button_event_cb(lv_event_t *e) {
     const char *feedrate_text = lv_label_get_text(a_feedrate_label);
     int feedrate = atoi(feedrate_text);
 
+    if (FluidNCClient::isGrblCommissioning()) {
+        // One click requests one guarded step. Never queue taps during a jog.
+        if (const char *error = FluidNCClient::jogRotary(a_move, feedrate)) {
+            auto *msg = lv_msgbox_create(nullptr);
+            lv_obj_set_width(msg, 460);
+            lv_msgbox_add_title(msg, "A jog blocked");
+            lv_msgbox_add_close_button(msg);
+            lv_msgbox_add_text(msg, error);
+        }
+        return;
+    }
+
     // Build jog command: $J=G91 A[value] F[feedrate]
     char cmd[64];
     snprintf(cmd, sizeof(cmd), "$J=G91 A%.3f F%d\n", a_move, feedrate);
@@ -1149,10 +1164,12 @@ void UITabControlJog::a_feedrate_adj_event_cb(lv_event_t *e) {
     const char *current_text = lv_label_get_text(a_feedrate_label);
     int current_value = atoi(current_text);
 
-    // Apply adjustment and clamp (A-axis: 50-5000 mm/min, same as Z)
+    // A-axis command feed is angular for an A-only jog.
     int new_value = current_value + adjustment;
     if (new_value < 50) new_value = 50;
-    if (new_value > 5000) new_value = 5000;
+    const int limit = FluidNCClient::rotaryFeedLimit();
+    if (limit && new_value > limit) new_value = limit;
+    if (new_value > RotaryJog::maxFeed) new_value = RotaryJog::maxFeed;
 
     a_current_feed = new_value;
 
@@ -1164,7 +1181,7 @@ void UITabControlJog::a_feedrate_adj_event_cb(lv_event_t *e) {
     // Update step display
     update_a_step_display();
 
-    Serial.printf("A Feedrate adjusted by %d to: %d mm/min\n", adjustment, new_value);
+    Serial.printf("A Feedrate adjusted by %d to: %d deg/min\n", adjustment, new_value);
 }
 
 // A-axis update functions
@@ -1189,11 +1206,7 @@ void UITabControlJog::update_a_step_display() {
     const char *feedrate_text = lv_label_get_text(a_feedrate_label);
 
     char buf[32];
-    if (a_current_step < 1.0f) {
-        snprintf(buf, sizeof(buf), "S:%.1f\nF:%s", a_current_step, feedrate_text);
-    } else {
-        snprintf(buf, sizeof(buf), "S:%.0f\nF:%s", a_current_step, feedrate_text);
-    }
+    snprintf(buf, sizeof(buf), "S:%g\nF:%s", a_current_step, feedrate_text);
 
     lv_label_set_text(a_step_display_label, buf);
 }
@@ -1228,17 +1241,8 @@ void UITabControlJog::parseStepValues() {
     
     // Parse A step values (if A-axis is enabled)
     if (UICommon::isAAxisEnabled()) {
-        const char* a_steps_str = UITabSettingsJog::getASteps();
-        a_step_count = 0;
-        char a_buffer[64];
-        strncpy(a_buffer, a_steps_str, sizeof(a_buffer) - 1);
-        a_buffer[sizeof(a_buffer) - 1] = '\0';
-        
-        token = strtok(a_buffer, ",");
-        while (token != nullptr && a_step_count < 5) {
-            a_step_values[a_step_count++] = atof(token);
-            token = strtok(nullptr, ",");
-        }
+        a_step_count = RotaryJog::parse(UITabSettingsJog::getASteps(), a_step_values);
+        if (!a_step_count) a_step_count = RotaryJog::parse(RotaryJog::presets, a_step_values);
     }
     
     Serial.printf("Parsed step values:\n");

@@ -249,7 +249,7 @@ bool SettingsManager::importSettings(const char* filepath) {
                     jog["z_steps"] | "50,25,10,1,0.1", 
                     sizeof(machine_configs[machine_index].jog_z_steps) - 1);
             strncpy(machine_configs[machine_index].jog_a_steps, 
-                    jog["a_steps"] | "50,25,10,1,0.1", 
+                    jog["a_steps"] | RotaryJog::presets,
                     sizeof(machine_configs[machine_index].jog_a_steps) - 1);
             
             // Probe settings

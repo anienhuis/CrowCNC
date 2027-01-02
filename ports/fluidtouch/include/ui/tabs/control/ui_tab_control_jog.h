@@ -2,6 +2,7 @@
 #define UI_TAB_CONTROL_JOG_H
 
 #include <lvgl.h>
+#include "network/rotary_jog.h"
 
 class UITabControlJog {
 public:
@@ -24,7 +25,7 @@ private:
     // Step value arrays (parsed from settings) - max 5 values per axis
     static float xy_step_values[6];
     static float z_step_values[5];
-    static float a_step_values[5];
+    static float a_step_values[RotaryJog::count];
     static int xy_step_count;
     static int z_step_count;
     static int a_step_count;
@@ -38,7 +39,7 @@ private:
     // A-axis control references (parallels Z-axis structure)
     static lv_obj_t *a_step_label;        // "A Step" text
     static lv_obj_t *a_step_display_label;
-    static lv_obj_t *a_step_buttons[5];
+    static lv_obj_t *a_step_buttons[RotaryJog::count];
     static lv_obj_t *a_feedrate_label;
     static lv_obj_t *btn_a_up;            // A+ button
     static lv_obj_t *btn_a_down;          // A- button
