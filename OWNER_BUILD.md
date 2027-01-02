@@ -21,3 +21,7 @@ Use USB for the first installation. For an existing compatible owner installatio
 An existing CrowCNC network profile takes precedence. Only the owner target consults the older pendant profile if no current preference exists. Offline mode suppresses fallback. A successful replacement saves a new profile separately. Do not assume an old profile has been erased.
 
 The firmware login does not secure ordinary dashboard controls. HTTP does not encrypt traffic. Do not forward ports or use an untrusted network. The installed image must be trusted separately from the transport.
+
+Owner mode preserves an existing machine profile in slot zero, including probe and jog preferences. Check your saved values before use. Run `python tools/test_wifi.py` with g++ or `python tools/test_wifi.py zig c++` for offline checks of standard and owner provisioning.
+
+If the registry cannot retrieve pinned libraries for the second target, reuse the same verified versions from a successful standard build. Copy only the corresponding library directories under `ports/fluidtouch/.pio/libdeps/crowpanel-grbl-bench/` to `crowcnc-owner/` beside it. Never copy an entire build tree or substitute an unverified dependency.
