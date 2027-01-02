@@ -1,6 +1,8 @@
 """Build the FluidTouch GRBL bench with its isolated Windows toolchain."""
 
+import argparse
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -58,6 +60,21 @@ def main():
     if not python.is_file():
         raise SystemExit("The isolated toolchain needs pioarduino 6.2.0 in .pio/fluidtouch-core/penv.")
     project = root / "ports/fluidtouch"
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--owner", action="store_true", help="Enable legacy network migration and authenticated updates")
+    args = parser.parse_args()
+    target = "crowpanel-grbl-bench"
+    if args.owner:
+        target = "crowcnc-owner"
+        key_file = root / ".pio/crowpanel-ota-password.txt"
+        if not key_file.is_file():
+            raise SystemExit("Owner mode requires a local credential. See OWNER_BUILD.md.")
+        key = key_file.read_text(encoding="ascii").strip()
+        if not re.fullmatch(r"[a-zA-Z0-9_-]{24,128}", key):
+            raise SystemExit("Invalid local credential format.")
+        header = project / ".pio/lan_update_credentials.h"
+        header.parent.mkdir(parents=True, exist_ok=True)
+        header.write_text(f'#define CROWPANEL_OTA_PASSWORD "{key}"\n', encoding="ascii")
     fix_windows_ldgen(project)
     cache = root / ".pio/c"
     cache.mkdir(exist_ok=True)
@@ -73,7 +90,7 @@ def main():
     }
     result = subprocess.call(
         [str(python), "-m", "platformio", "run", "--project-dir", str(project),
-         "--environment", "crowpanel-grbl-bench", "--disable-auto-clean", "--jobs", "8"],
+         "--environment", target, "--disable-auto-clean", "--jobs", "8"],
         env=env,
     )
 
@@ -81,7 +98,7 @@ def main():
         fix_windows_ldgen(project)
         print("Retrying with the Windows linker workaround.")
         return subprocess.call([str(python), "-m", "platformio", "run", "--project-dir",
-                                str(project), "-e", "crowpanel-grbl-bench",
+                                str(project), "-e", target,
                                 "--disable-auto-clean", "-j", "8"], env=env)
     return result
 
