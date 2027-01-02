@@ -6,3 +6,5 @@
 - Do not read or publish secrets, device backups, firmware binaries, personal job files or network settings. Use placeholders. Check staged content before sharing.
 - Run the applicable checks in TESTING.md. For changes affecting motion, add isolated regression cases for invalid inputs, stale reports and failure recovery. Report what passed, what failed and what still needs physical verification.
 - Update the relevant guide when behavior changes. Ask before committing or pushing unless already requested. Keep a concise, sanitized handoff for the next session when requested.
+
+- For upstream CrowCNC changes, follow [CONTRIBUTING.md](CONTRIBUTING.md). Use a topic branch and pull request for main. Treat permission to open a PR separately from permission to merge it.
