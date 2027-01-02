@@ -7,6 +7,7 @@ import sys
 base = Path(__file__).resolve().parents[1]
 project = base / "ports/fluidtouch"
 out = base / ".pio/tests"
+subprocess.run(["node", project / "sim/tools/test_rotary_preview.js"], check=True)
 out.mkdir(parents=True, exist_ok=True)
 compiler = sys.argv[1:] or ["g++"]
 for suite in ("gcode_geometry", "grbl_homing", "grbl_job", "grbl_stream",
