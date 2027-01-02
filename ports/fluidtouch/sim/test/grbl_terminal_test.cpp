@@ -19,6 +19,16 @@ int main() {
         assert(!t.receive("[OPT:V,15,128]",true));
         assert(!strcmp(t.receive("ok",true),"?"));
     };
+    // Synthetic vendor build ID and labels must survive the request barrier.
+    start("$I");
+    assert(!strcmp(t.receive("<Idle|FS:0,0>",true),"$I\n"));
+    for(auto s:{"[VER:ARM32 V0.0.TEST:]","[OPT:ABC,32,256]","ok"})t.receive(s,true);
+    assert(!t.busy() && !strcmp(t.output,"[VER:ARM32 V0.0.TEST:]\n[OPT:ABC,32,256]\nok"));
+    start("$$");
+    assert(!strcmp(t.receive("<Idle|FS:0,0>",true),"$$\n"));
+    t.receive("$133=720.000 (A aixs max travel:mm)",true);
+    t.receive("ok",true);
+    assert(!t.busy() && !strcmp(t.output,"$133=720.000 (A aixs max travel:mm)\nok"));
     start("?");
     t.receive("<Idle|FS:0,0>",true);
     assert(!t.busy()&&!strcmp(t.output,"<Idle|FS:0,0>"));

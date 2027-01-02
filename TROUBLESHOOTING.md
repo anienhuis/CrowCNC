@@ -29,6 +29,12 @@ To **restore your own verified 16 MiB backup**, disconnect the CNC, confirm the 
 - **Dashboard opens, machine disconnected** — Read `/jobs/state`. A JSON response with `connected: false` confirms the panel is reachable. Verify controller power, common ground, crossed TX/RX, compatible logic levels and no competing sender. Inspect **Connection diagnostics** or `/jobs/diagnostics` locally. Do not post raw logs or backups.
 - **Motion disabled** — Check for an alarm, stale status, triggered probe, reset or active operation. Resolve the cause first. Use **Reconnect** only while safely stationary. Wait for fresh Idle. Recheck homing and work zero. Never force an unlock to silence a warning.
 
+## Controller firmware
+
+The dashboard reports the display’s CrowCNC version in the `firmwareVersion` field of `/jobs/state`. The [Terminal build report](USE.md#terminal-and-touchscreen-preferences) comes from the CNC mainboard. Use the display’s firmware updater only for CrowCNC.
+
+For the Genmitsu 4040-PRO, check [SainSmart’s model resources](https://docs.sainsmart.com/article/oq9mdxodpe-genmitsu-4040-pro-resource-page). The USB driver and desktop control software listed there run on the computer. Before flashing the CNC, ask the manufacturer to match the controller build ID and board revision and confirm [fourth-axis support](https://docs.sainsmart.com/article/xyefcb6jxr-4-th-axis-frequently-asked-questions). Save the existing settings first. A generic Grbl image can leave the A axis unavailable.
+
 ## Files and jobs
 
 | Symptom | Next check |

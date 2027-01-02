@@ -98,6 +98,10 @@ Both jog screens use the same checks. Wait for a fresh stationary four-axis Idle
 
 The dashboard Terminal accepts ?, $$, $G and $I plus single numeric setting assignments. It rejects motion commands. Record existing settings before editing. Browser writes require confirmation, persist on the CNC and are followed by readback. If the connection drops, query settings before retrying. Changing settings can affect travel, direction, limits and subsequent motion.
 
+To identify the CNC firmware, wait for Idle and send `$I` in **Terminal**. Look for the controller’s `[VER:…]` line and keep the `[OPT:…]` line with it. Updating CrowCNC changes the display firmware. The CNC mainboard runs its own firmware.
+
+Use `$$` to read the current settings. Some controllers print generic linear units or misspell axis names. On a 4040-PRO configured for a rotary A axis, read `$103` as steps per degree, `$113` as degrees per minute, `$123` as degrees per second squared and `$133` as degrees of travel. Check `$20` before relying on software travel limits. See [controller firmware checks](TROUBLESHOOTING.md#controller-firmware).
+
 Under Settings, reload preferences before editing, save one group at a time and restart before reusing touchscreen forms. Wait for idle and disarm the joystick. Export replaces the settings backup on the display SD card. Restart and Clear All require firmware administrator authentication and are unavailable in the standard build. Clear All resets panel preferences.
 
 Ordinary dashboard commands, including settings writes and jogs, are accessible to LAN clients without a login. Keep the panel on an isolated network. Offline tests do not verify physical jogs or real setting changes.
