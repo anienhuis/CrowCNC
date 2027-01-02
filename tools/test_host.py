@@ -10,7 +10,7 @@ out = base / ".pio/tests"
 out.mkdir(parents=True, exist_ok=True)
 compiler = sys.argv[1:] or ["g++"]
 for suite in ("gcode_geometry", "grbl_homing", "grbl_job", "grbl_stream",
-              "job_check", "panel_actions", "panel_name", "pendant"):
+              "job_check", "panel_actions", "panel_name", "pendant", "grbl_terminal"):
     exe = out / (suite + (".exe" if os.name == "nt" else ""))
     sources = [project / f"sim/test/{suite}_test.cpp"]
     if suite == "gcode_geometry":
@@ -19,4 +19,4 @@ for suite in ("gcode_geometry", "grbl_homing", "grbl_job", "grbl_stream",
     subprocess.run([*compiler, "-std=c++17", "-I", project / "include",
                     *sources, "-o", exe], check=True)
     subprocess.run([exe], check=True)
-print("8 suites passed")
+print("9 suites passed")

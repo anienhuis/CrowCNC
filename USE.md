@@ -81,3 +81,17 @@ On the Joystick page with the machine ready, center the stick, hold **white**, t
 | Turbo | 800 | 120 |
 
 For controller semantics see [Grbl commands](https://github.com/gnea/grbl/wiki/Grbl-v1.1-Commands) and [jogging](https://github.com/gnea/grbl/wiki/Grbl-v1.1-Jogging).
+
+## Optional A axis
+
+Only enable A for compatible four-coordinate Grbl hardware. In Settings enable the A display, restart to refresh the controls and check the jog presets. Empty and original factory lists migrate to 0.1, 1, 5, 10, 45 and 90 degrees. Custom lists are preserved. Verify the selected step and direction before touching a button. One tap requests one move immediately.
+
+Both jog screens use the same checks. Wait for a fresh stationary four-axis Idle report, a disarmed pad, clear inputs, reported spindle off and a loaded A rate limit. Feed is in degrees per minute, from 50 up to the lesser of $113 and 5000. A manual router must be switched off independently. Keep clear of the entire rotating setup.
+
+## Terminal and touchscreen preferences
+
+The dashboard Terminal accepts ?, $$, $G and $I plus single numeric setting assignments. It rejects motion commands. Record existing settings before editing. Browser writes require confirmation, persist on the CNC and are followed by readback. If the connection drops, query settings before retrying. Changing settings can affect travel, direction, limits and subsequent motion.
+
+Under Settings, reload preferences before editing, save one group at a time and restart before reusing touchscreen forms. Wait for idle and disarm the joystick. Export replaces the settings backup on the display SD card. Restart and Clear All require firmware administrator authentication and are unavailable in the standard build. Clear All resets panel preferences.
+
+Ordinary dashboard commands, including settings writes and jogs, are accessible to LAN clients without a login. Keep the panel on an isolated network. Offline tests do not verify physical jogs or real setting changes.
