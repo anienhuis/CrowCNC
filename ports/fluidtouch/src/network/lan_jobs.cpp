@@ -210,6 +210,10 @@ void LanJobs::registerRoutes(WebServer &server) {
         GcodeBoundsReader reader;
         unsigned line = 1;
         if (!readGcodeBounds(file, reader, line, FluidNCClient::loop)) {
+            if (reader.rotary) {
+                server.send(200, "application/json", "{\"rotary\":true}");
+                return;
+            }
             server.send(422, "text/plain", "No verified XY bounds. Check G-code near line " + String(line) + ".");
             return;
         }
@@ -717,7 +721,7 @@ main:has(#files:not([hidden])){width:min(90rem,100%)}
 <h2>Selected file</h2><p id="loaded-file" aria-live="polite">Choose a file from Display SD</p>
 <p id="file-meta"></p><p id="history-warning" role="status"></p>
 <div class="actions"><button id="run-selected" disabled>Start</button><button id="draw-frame" disabled>Draw Frame</button><button id="delete-selected" disabled>Delete file</button></div>
-<div class="actions"><button id="check-job" disabled>Check file</button><button id="download-job" disabled>Download</button></div>
+<div class="actions"><button id="check-job" disabled>Check file</button><button id="download-job" disabled>Download</button><button id="rotary-job" hidden disabled>3D rotary</button><button id="rot-demo" disabled>Handle demo</button></div>
 <p id="check-result" role="status"></p>
 <p id="delete-result" role="status"></p><p id="frame-note"></p>
 </div>
@@ -820,7 +824,7 @@ const files=document.querySelector('#file-list'), sort=document.querySelector('#
 const checkJob=document.querySelector('#check-job'),downloadJob=document.querySelector('#download-job');
 const checkResult=document.querySelector('#check-result');
 function fileTools(){
-  checkJob.disabled=downloadJob.disabled=busy||!selected();
+  document.getElementById('rotary-job').disabled=checkJob.disabled=downloadJob.disabled=busy||!selected();
 }
 downloadJob.onclick=()=>{
   if(!busy&&selected())location.assign('/jobs/download?'+new URLSearchParams({name:selected().value}));
@@ -994,7 +998,10 @@ files.onchange=async()=>{
   stockY.value=stock?.stockY??50.8;
   stockZero.selectedIndex=stock?.stockZero??0;
   stockCaption.textContent=stock?'□ Stock · '+stockX.value+' × '+stockY.value+' mm · '+stockZero.value:'Stock outline · Off';
-  stockEditor.hidden=false;
+  const rotaryButton=document.getElementById('rotary-job');
+  rotaryButton.hidden=true;
+  frame.hidden=frameNote.hidden=stockEditor.hidden=true;
+  if(document.getElementById('rotary-view')?.open)document.getElementById('rotary-view').close();
   stockEditor.open=false;
   updateDeleteButton();
   deleteResult.textContent='';
@@ -1024,6 +1031,13 @@ files.onchange=async()=>{
     }
     const b=await response.json();
     if(request!==previewRequest || file!==selected())return;
+    if(b.rotary){
+      bounds.textContent='A-axis job · Check stock and cutter dimensions in 3D rotary.';
+      rotaryButton.hidden=false;
+      if(!busy && !document.getElementById('files').hidden && !document.querySelector('dialog[open]'))rotaryButton.click();
+      return;
+    }
+    frame.hidden=frameNote.hidden=stockEditor.hidden=false;
     loadToolpath(b,wcs);
     if(b.plot){
       const key=file.closest('li').querySelector('.job-name').dataset.key;
@@ -1055,6 +1069,8 @@ deleteFile.onclick=async()=>{
     if(!response.ok){deleteResult.textContent=await response.text();return;}
     if(file===selected()){
       ++previewRequest;
+      document.getElementById('rotary-job').hidden=true;
+      frame.hidden=frameNote.hidden=false;
       verifiedFile=null;
       preview=null;
       deferred=false;
@@ -1274,6 +1290,9 @@ async function poll(){
     const s=await r.json();
     activeWcs=s.connected?s.wcs:null;
     busy=s.running||s.setupBusy||s.state==='starting';
+    const rotaryDialog=document.getElementById('rotary-view');
+    document.getElementById('rot-demo').disabled=busy;
+    if(busy && rotaryDialog?.open)rotaryDialog.close();
     nameBusy=busy||(s.connected&&!s.idle);
     if(!savingName)showIdentity(s);
     if(reconnectDeadline&&(s.motionEnabled||Date.now()>=reconnectDeadline)){
@@ -1347,7 +1366,8 @@ async function poll(){
     updateDeleteButton();
     monitor.hidden=true;
     progress.value=0;
-    checkJob.disabled=downloadJob.disabled=true;
+    document.getElementById('rotary-job').disabled=checkJob.disabled=downloadJob.disabled=true;
+    document.getElementById('rot-demo').disabled=true;
     jobState.textContent='Connection lost.';
     nameBusy=true;previewName();
     reconnect.disabled=true;
@@ -1409,7 +1429,12 @@ async function pollDiagnostics(){
   if(diagnostics.open)setTimeout(pollDiagnostics,1500);
 }
 diagnostics.ontoggle=()=>{if(diagnostics.open)pollDiagnostics();};
-</script></html>)html");
+</script>)html");
+        static constexpr char rotaryPage[] =
+#include "rotary_preview.h"
+        ;
+        server.sendContent(rotaryPage, sizeof(rotaryPage)-1);
+        server.sendContent("</html>");
         server.sendContent("");
     });
     server.on("/jobs/upload", HTTP_POST, [&server] {

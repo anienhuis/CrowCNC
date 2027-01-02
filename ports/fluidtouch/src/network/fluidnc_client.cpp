@@ -767,7 +767,7 @@ const char *FluidNCClient::startLocalGrblFrame(const char *path, bool clearanceC
     if (!file || file.isDirectory()) return "File unavailable.";
     GcodeBoundsReader reader;
     unsigned line = 1;
-    if (!readGcodeBounds(file, reader, line, FluidNCClient::loop)) return "Could not verify the file's XY bounds.";
+    if (!readGcodeBounds(file, reader, line, FluidNCClient::loop)) return reader.rotary ? "Draw Frame is unavailable for rotary jobs." : "Could not verify XY bounds.";
     const auto &b = reader.bounds;
     const char *wcs = currentStatus.modal_wcs;
     if (strlen(wcs) != 3 || wcs[0] != 'G' || wcs[1] != '5' || wcs[2] < '4' || wcs[2] > '9' ||

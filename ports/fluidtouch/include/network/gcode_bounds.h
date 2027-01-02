@@ -15,6 +15,8 @@ struct GcodeBounds {
 
 class GcodeBoundsReader {
 public:
+    bool rotary = false;
+    static bool hasRotaryWord(const char *line);
     bool readLine(const char *line);
     GcodeBounds bounds;
     using Segment = void (*)(void *, double, double, double, double, bool);
