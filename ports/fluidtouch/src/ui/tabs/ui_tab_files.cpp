@@ -787,10 +787,11 @@ static void displayGrblSelection(bool review) {
             else if (b.estimatedSeconds > 0) lv_msgbox_add_text_fmt(dialog, "Modeled time: ~%.1f min", b.estimatedSeconds / 60);
         }
     } else {
-        lv_msgbox_add_text(dialog, available ? "Verified XY bounds unavailable." : "Analysis available when the machine is idle.");
+        lv_msgbox_add_text(dialog, reader.rotary ? "Rotary job (A axis). Open Files on the web dashboard for 3D simulation." : available ? "Verified XY bounds unavailable." : "Analysis available when the machine is idle.");
     }
     if (!review) {
         auto *stock = lv_msgbox_add_footer_button(dialog, "Stock");
+        if (reader.rotary) lv_obj_add_flag(stock, LV_OBJ_FLAG_HIDDEN);
         lv_obj_add_event_cb(stock, editPreviewStock, LV_EVENT_CLICKED, nullptr);
         auto *open = lv_msgbox_add_footer_button(dialog, "Review & controls");
         lv_obj_add_event_cb(open, [](lv_event_t *) {
@@ -798,11 +799,12 @@ static void displayGrblSelection(bool review) {
         }, LV_EVENT_CLICKED, nullptr);
         return;
     }
-    if (FluidNCClient::isGrblCommissioning())
+    if (!reader.rotary && FluidNCClient::isGrblCommissioning())
         lv_msgbox_add_text(dialog, "Draw Frame uses the Genmitsu machine coordinates. Confirm tool clearance at the current Z.");
     lv_obj_t *start = lv_msgbox_add_footer_button(dialog, "Start");
     lv_obj_t *frame = lv_msgbox_add_footer_button(dialog, "Draw Frame");
     lv_obj_set_user_data(frame, dialog);
+    if (reader.rotary) lv_obj_add_flag(frame, LV_OBJ_FLAG_HIDDEN);
     if (!verified) lv_obj_add_state(frame, LV_STATE_DISABLED);
     auto act = [](lv_event_t *event) {
         auto *button = static_cast<lv_obj_t *>(lv_event_get_target(event));

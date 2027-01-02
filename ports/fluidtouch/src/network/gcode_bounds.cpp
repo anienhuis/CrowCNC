@@ -4,6 +4,20 @@
 #include <cstdlib>
 #include <cstring>
 
+// Inspect executable words even if an earlier block defeated planar analysis.
+bool GcodeBoundsReader::hasRotaryWord(const char *p) {
+    bool comment = false, axis = false;
+    for (; *p; ++p) {
+        if (*p == '(') { comment = true; continue; }
+        if (comment) { if (*p == ')') comment = false; continue; }
+        if (*p == ';') break;
+        if (*p == ' ' || *p == '\t' || *p == '\r') continue;
+        if (axis && ((*p >= '0' && *p <= '9') || *p == '-' || *p == '+' || *p == '.')) return true;
+        axis = *p == 'A' || *p == 'a';
+    }
+    return false;
+}
+
 namespace {
 constexpr double pi = 3.14159265358979323846;
 
