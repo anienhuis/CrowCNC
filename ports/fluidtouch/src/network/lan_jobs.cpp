@@ -10,6 +10,9 @@
 #include <new>
 #include "network/fluidnc_client.h"
 #include "ui/machine_config.h"
+#include "ui/ui_common.h"
+#include "ui/tabs/settings/ui_tab_settings_jog.h"
+#include "network/rotary_jog.h"
 #include "ui/tabs/settings/ui_tab_settings_probe.h"
 #include "ui/wcs_config.h"
 #include "ui/tabs/ui_tab_files.h"
@@ -86,7 +89,10 @@ void LanJobs::finishClient() {
     written = 0;
 }
 
+void registerPanelOptions(WebServer &server);
+
 void LanJobs::registerRoutes(WebServer &server) {
+    registerPanelOptions(server);
     Preferences identity;
     if (identity.begin("panel-id", true)) {
         const String saved = identity.getString("name", "");
@@ -132,6 +138,28 @@ void LanJobs::registerRoutes(WebServer &server) {
         server.send(200, "application/json", body);
     });
     if (SD.cardType() != CARD_NONE || UploadManager::init()) SD.remove(staging);
+    server.on("/jobs/terminal", HTTP_POST, [&server] {
+        server.sendHeader("Cache-Control","no-store");
+        if (server.header(localActionHeader)!="1") {
+            server.send(403,"text/plain","Use the local panel dashboard.");
+            return;
+        }
+        if (server.args()!=1 || !server.hasArg("command")) {
+            server.send(400,"text/plain","Expected one GRBL command.");
+            return;
+        }
+        uint32_t token=0;
+        const char *reason=FluidNCClient::startTerminal(server.arg("command"),token);
+        if (reason) server.send(409,"text/plain",reason);
+        else server.send(202,"text/plain",String(token));
+    });
+    server.on("/jobs/terminal", HTTP_GET, [&server] {
+        server.sendHeader("Cache-Control","no-store");
+        const auto token=static_cast<uint32_t>(strtoul(server.arg("ticket").c_str(),nullptr,10));
+        const char *reply=FluidNCClient::terminalReply(token);
+        if (!reply) server.send(202,"text/plain","");
+        else server.send(200,"text/plain; charset=utf-8",reply);
+    });
     server.on("/jobs/diagnostics", HTTP_GET, [&server] {
         JsonDocument doc;
         deserializeJson(doc, FluidNCClient::grblDiagnostics());
@@ -275,6 +303,15 @@ void LanJobs::registerRoutes(WebServer &server) {
         extra["homing"] = FluidNCClient::homingStatus();
         extra["homingDetail"] = FluidNCClient::homingDetail();
         extra["fileError"] = FluidNCClient::jobFileError();
+        if (FluidNCClient::isGrblCommissioning() && UICommon::isAAxisEnabled()) {
+            auto rotary = extra["aJog"].to<JsonObject>();
+            rotary["list"] = UITabSettingsJog::getASteps();
+            rotary["step"] = UITabSettingsJog::getDefaultAStep();
+            rotary["feed"] = UITabSettingsJog::getDefaultAFeed();
+            rotary["limit"] = FluidNCClient::rotaryFeedLimit();
+            rotary["ready"] = FluidNCClient::canJogRotary();
+            rotary["position"] = status.mpos_a;
+        }
         extra["activeKey"] = JobHistory::activeKey;
         extra["activeMs"] = status.sd_elapsed_ms;
         extra["pausedMs"] = status.paused_ms;
@@ -413,6 +450,20 @@ void LanJobs::registerRoutes(WebServer &server) {
             const String direction = server.arg("direction");
             const String directionY = server.arg("directionY");
             const String step = server.arg("step");
+            if (axis == "A") {
+                const String feed = server.arg("feed");
+                float degrees = 0;
+                int rate = 0;
+                if (directionY.length() || !FluidNCClient::isGrblCommissioning() ||
+                    !RotaryJog::request(step.c_str(),direction.c_str(),feed.c_str(),
+                                        UITabSettingsJog::getASteps(),degrees,rate)) {
+                    server.send(422,"text/plain","Select one A preset, direction and integer feed.");
+                    return;
+                }
+                const char *error = FluidNCClient::jogRotary(degrees,rate);
+                server.send(error ? 409 : 202,"text/plain",error ? error : "A jog requested. Wait for Idle.");
+                return;
+            }
             const bool diagonal = axis == "XY" && (directionY == "-" || directionY == "+");
             const bool single = axis.length() == 1 && axis[0] >= 'X' && axis[0] <= 'Z';
             const bool validStep = step == "0.1" || step == "1" || step == "5" || step == "10" ||
@@ -524,7 +575,7 @@ h1 img{flex:none}
 #identity-row{display:flex;flex-wrap:wrap;gap:.55rem}
 #identity-row input{flex:1 1 14rem}
 a{color:var(--focus)}
-.panel-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:#555}
+.panel-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:#555}
 .panel-nav a{display:grid;place-items:center;min-height:48px;padding:.4rem;background:var(--button);color:var(--muted);text-align:center;text-decoration:none;font-weight:650}
 .panel-nav a[aria-current]{background:var(--accent);color:#fff}
 .layout{display:grid;gap:.75rem;padding:clamp(.65rem,2vw,1.2rem)}
@@ -557,6 +608,13 @@ section.card{display:grid;align-content:start;gap:.85rem}
 .diagnostics{background:var(--panel);padding:.65rem}.diagnostics summary{cursor:pointer}
 #diagnostic-report{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted);margin:0}
 .jog{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1fr)}
+#a-jog{border-top:1px solid var(--line);padding-top:.7rem}
+#a-jog h3{font-size:1rem;margin:0 0 .5rem}
+#a-position,#a-limit{color:var(--muted);font-weight:400}
+#a-jog .settings{align-items:end;margin-bottom:.4rem}
+#a-jog .settings label{flex:1 1 7rem}
+#feed-a{width:100%;min-height:44px;padding:.45rem;background:var(--bg);color:white;border:1px solid #777;border-radius:.35rem}
+#a-jog button{flex:1 1 5rem;background:#a4490b;font-size:1.12rem}
 .jog button{font-size:1.05rem;padding-inline:.25rem}
 .jog button[data-axis=XY]{background:#006451}.jog button[data-axis=X]{background:#006faa}
 .jog button[data-axis=Y]{background:#216721}.jog .z-jog{background:#77438d;margin-left:.35rem}
@@ -650,11 +708,21 @@ main:has(#files:not([hidden])){width:min(90rem,100%)}
   #files .actions button{padding:.45rem;font-size:.92rem}
 }
 @media(max-width:26rem){.panel-nav a{font-size:.9rem}.settings label{flex-basis:7rem}}
+#terminal{gap:.65rem}
+#terminal header{background:transparent;border:0;padding:0;gap:.5rem;flex-wrap:wrap}
+#terminal-log{background:#0d1218;border:1px solid var(--line);border-radius:.4rem;min-height:11rem;height:clamp(12rem,39vh,29rem);margin:0;padding:.75rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:#bdecd5;font: .95rem/1.5 ui-monospace,Consolas,monospace}
+#terminal-form{grid-template-columns:minmax(0,1fr) auto;border:0;padding:0}
+#terminal-line{min-height:44px;border-radius:.35rem;padding:.5rem .7rem;border:1px solid #777;background:#101418;color:#fff;font:1rem monospace;width:100%}
+#terminal small,#terminal-state{color:var(--muted)}
+#terminal .actions button{flex:1 1 7.8rem;font-size:.94rem}
+#terminal .actions b{color:var(--focus);font-family:monospace}
+#terminal header button{min-height:36px;font-size:.9rem}
+@media(max-width:29rem){.panel-nav a{font-size:.8rem;padding:.25rem .08rem}}
 </style><main><header><h1><img src="/panel.svg" width="32" height="32" alt=""><span id="panel-title">CrowPanel</span></h1>
 <div class="machine-summary"><span id="machine-state" aria-live="polite">Offline</span>
 <span id="home-status" role="status">Home unknown</span></div></header>
 <nav class="panel-nav" aria-label="Pendant views">
-<a href="#status">Status</a><a href="#control">Control</a><a href="#files">Files</a><a href="#settings">Settings</a>
+<a href="#status">Status</a><a href="#control">Control</a><a href="#files">Files</a><a href="#terminal">Terminal</a><a href="#settings">Settings</a>
 </nav>
 <section class="job-monitor" aria-label="Job control">
 <div class="link-status"><p id="job-state" role="status">Connecting&hellip;</p>
@@ -701,6 +769,15 @@ main:has(#files:not([hidden])){width:min(90rem,100%)}
 <button data-setup="jog" data-axis="Y" data-direction="-" disabled>↓ Y−</button>
 <button data-setup="jog" data-axis="XY" data-direction="+" data-direction-y="-" aria-label="Jog X plus, Y minus" disabled>↘</button>
 <button class="z-jog" data-setup="jog" data-axis="Z" data-direction="-" disabled>↓ Z−</button></div>
+<div id="a-jog" hidden>
+<h3>Rotary A <span id="a-position"></span></h3>
+<div class="settings">
+<label>Step (°)<select id="step-a" aria-label="A step in degrees"></select></label>
+<label>Feed (°/min)<input id="feed-a" type="number" inputmode="numeric" min="50" step="1" required></label>
+<button data-setup="jog" data-axis="A" data-direction="-" disabled>A−</button>
+<button data-setup="jog" data-axis="A" data-direction="+" disabled>A+</button>
+</div>
+<small id="a-limit"></small></div>
 <div class="actions">
 <button data-setup="work-origin" data-axis="X" disabled>Work X0</button>
 <button data-setup="work-origin" data-axis="Y" disabled>Work Y0</button>
@@ -775,7 +852,23 @@ main:has(#files:not([hidden])){width:min(90rem,100%)}
                                label + "\">" + name + "</span><small>" + String(entry.size()) +
                                " bytes <time></time></small></span></label></li>");
         }
-        server.sendContent(R"html(</ul></div></section><section class="card" id="settings"><h2>System</h2>
+        server.sendContent(R"html(</ul></div></section>
+<section class="card" id="terminal" hidden>
+<header><h2>GRBL terminal</h2><button id="terminal-clear" type="button">Clear log</button></header>
+<div class="actions" id="terminal-shortcuts">
+<button data-query="?"><b>?</b> Status</button>
+<button data-query="$$"><b>$$</b> Settings</button>
+<button data-query="$G"><b>$G</b> Modes</button>
+<button data-query="$I"><b>$I</b> Build info</button>
+</div>
+<pre id="terminal-log" tabindex="0" aria-label="GRBL responses"></pre>
+<form id="terminal-form" autocomplete="off">
+<input id="terminal-line" aria-label="GRBL command" placeholder="Enter $$ or $103=value" maxlength="30" autocapitalize="characters" spellcheck="false" required>
+<button id="terminal-send" disabled>Send</button></form>
+<p role="status" id="terminal-state">Checking connection…</p>
+<small>Use a query above or enter one numeric setting. Writes persist on the controller. Use Control for motion. ↑ / ↓ recalls commands.</small>
+</section>
+<section class="card" id="settings"><h2>System</h2>
 <form id="identity">
 <label for="panel-name">Panel name</label>
 <div id="identity-row"><input id="panel-name" maxlength="32" required disabled autocomplete="off" placeholder="Shop CNC" aria-describedby="name-help">
@@ -786,10 +879,23 @@ main:has(#files:not([hidden])){width:min(90rem,100%)}
 <small>Direct IP · <a id="ip-link"></a></small>
 <p id="name-result" role="status"></p>
 </form>
+<div id="panel-options">
+<h2>Touchscreen settings</h2>
+<button id="pref-load" type="button">Reload settings</button><p id="pref-msg" role="status"></p>
+<div id="pref-groups"></div>
+<details><summary>Backup and restart</summary>
+<small>Export replaces the touchscreen backup on Display SD. Clear All erases FluidTouch preferences and restarts the panel. Restart and Clear All require firmware administrator sign-in.</small>
+<div class="actions"><button data-panel-tool="export">Export to SD</button><button data-panel-tool="restart">Restart panel</button><button data-panel-tool="clear">Clear All</button></div>
+<output id="tool-feedback"></output></details></div>
 <div class="actions"><a href="/display">Display snapshot</a></div>
 <details class="diagnostics" id="diagnostics">
 <summary>Connection diagnostics</summary><pre id="diagnostic-report">Loading…</pre>
-</details></section></div></main><script>
+</details></section></div></main>)html");
+        static constexpr char settingsPage[] =
+#include "panel_settings_page.h"
+        ;
+        server.sendContent(settingsPage,sizeof(settingsPage)-1);
+        server.sendContent(R"html(<script>
 const viewLinks=[...document.querySelectorAll('.panel-nav a')];
 function showView(hash){
   const current=viewLinks.find(link=>link.hash===hash)||viewLinks[0];
@@ -1143,6 +1249,75 @@ function showMachineState(name){
 const wcs=document.querySelector('#wcs'), setupResult=document.querySelector('#setup-result');
 const probeStart=document.querySelector('#probe-start'), probeFeedback=document.querySelector('#probe-feedback');
 const actionHeaders={'X-CrowPanel-Action':'1'};
+// Serial transactions continue on the main loop even if the browser closes.
+const panelTerminal=(()=>{
+  const by=id=>document.getElementById('terminal-'+id);
+  const input=by('line'),log=by('log'),send=by('send'),info=by('state');
+  const keys=[...by('shortcuts').querySelectorAll('[data-query]')];
+  const history=[];
+  let pending=false,reason='Checking connection…',cursor=0,draft='';
+  function append(line){
+    log.textContent=(log.textContent+line+'\n').slice(-24000);
+    log.scrollTop=log.scrollHeight;
+  }
+  function redraw(){
+    send.disabled=pending||!!reason;
+    for(const key of keys)key.disabled=send.disabled;
+    info.textContent=pending?'Waiting for GRBL…':reason||'Ready';
+  }
+  function state(s){
+    reason=!s?.connected?'GRBL offline.':!s.readOnly?'Requires the GRBL panel connection.':
+      !s.motionEnabled?'Waiting for a fresh GRBL connection.':
+      s.running||s.setupBusy||s.state==='starting'||!s.idle?'Wait for Idle.':'';
+    redraw();
+  }
+  async function submit(raw){
+    if(pending||reason)return;
+    const command=raw.trim().toUpperCase();
+    if(!command)return;
+    if(!/^(?:\?|\$[$GI]|\$(0|[1-9]\d{0,2})=\d{1,8}(?:\.\d+)?)$/.test(command)){
+      append('Use ?, $$, $G, $I or $number=value.');return;
+    }
+    const write=command.includes('=');
+    if(write&&!confirm('Save '+command+' to GRBL? This changes the controller’s stored settings.'))return;
+    pending=true;redraw();
+    append('> '+command);
+    if(history[history.length-1]!==command)history.push(command);
+    if(history.length>25)history.shift();
+    cursor=history.length;draft='';
+    if(raw===input.value)input.value='';
+    try{
+      const r=await fetch('/jobs/terminal',{method:'POST',headers:actionHeaders,
+        body:new URLSearchParams({command}),signal:AbortSignal.timeout(6000)});
+      const token=await r.text();
+      if(r.status!==202||!/^\d+$/.test(token)){append(token||'Command rejected.');return;}
+      const until=Date.now()+7500;
+      while(Date.now()<until){
+        await new Promise(resolve=>setTimeout(resolve,180));
+        const reply=await fetch('/jobs/terminal?ticket='+token,{cache:'no-store',signal:AbortSignal.timeout(3500)});
+        if(reply.status===202)continue;
+        if(!reply.ok)throw Error();
+        append(await reply.text());
+        return;
+      }
+      throw Error();
+    }catch{append('Reply unavailable.'+(write?' Check $$ before retrying the write.':''));}
+    finally{pending=false;redraw();}
+  }
+  by('form').onsubmit=e=>{e.preventDefault();submit(input.value)};
+  for(const k of keys)k.onclick=()=>submit(k.dataset.query);
+  by('clear').onclick=()=>{log.textContent=''};
+  input.onkeydown=e=>{
+    if(!['ArrowUp','ArrowDown'].includes(e.key))return;
+    e.preventDefault();
+    if(cursor===history.length)draft=input.value;
+    cursor=Math.max(0,Math.min(history.length,cursor+(e.key==='ArrowUp'?-1:1)));
+    input.value=history[cursor]??draft;
+  };
+  redraw();
+  return {state};
+})();
+
 const nameInput=document.querySelector('#panel-name'),saveName=document.querySelector('#save-name');
 const nameResult=document.querySelector('#name-result'),namePreview=document.querySelector('#name-preview');
 let identity=null,savingName=false,nameBusy=true;
@@ -1217,6 +1392,28 @@ async function probe(action){
 }
 probeStart.onclick=()=>probe('start');
 document.querySelector('#probe-save').onclick=()=>probe('save');
+// A is a single indexed increment. Never queue another click during a request.
+const aJog=document.getElementById('a-jog'), aSteps=document.getElementById('step-a'),
+      aFeed=document.getElementById('feed-a'), aHint=document.getElementById('a-limit');
+let aProfile='',aSending=false;
+function showRotaryJog(s){
+  const a=s.aJog;
+  aJog.hidden=!a;
+  if(!a)return;
+  document.getElementById('a-position').textContent=s.connected&&Number.isFinite(a.position)?
+    ' · Machine '+a.position.toFixed(3)+'°':'';
+  const signature=[a.list,a.step,a.feed,a.limit].join('|');
+  if(signature!==aProfile){
+    aProfile=signature;
+    const choices=a.list.split(',').map(Number).filter(n=>n>=.001&&n<=90);
+    aSteps.replaceChildren(...choices.map(n=>new Option(n+'°',String(n))));
+    if(choices.length)aSteps.value=String(choices.reduce((p,v)=>Math.abs(v-a.step)<Math.abs(p-a.step)?v:p));
+    aFeed.max=a.limit;
+    aFeed.value=a.limit?Math.min(a.feed,a.limit):'';
+  }
+  aHint.textContent=a.limit?'One step per tap · 50–'+a.limit+'°/min (GRBL $113)'+
+    (!a.ready?' · Waiting for stationary A, spindle off and pad disarmed.':''):'Waiting for the GRBL A feed limit ($113).';
+}
 async function setup(fields){
   try{
     const r=await fetch('/jobs/setup',{method:'POST',headers:actionHeaders,body:new URLSearchParams(fields)});
@@ -1227,6 +1424,13 @@ wcs.onchange=()=>setup({action:'wcs',coordinate:wcs.value});
 for(const b of document.querySelectorAll('button[data-setup]')){
   b.onclick=()=>{
     const {setup:action,axis='',direction='',directionY=''}=b.dataset;
+    if(axis==='A'){
+      if(aSending||b.disabled||!aSteps.value||!aFeed.reportValidity())return;
+      aSending=true;
+      for(const k of aJog.querySelectorAll('button'))k.disabled=true;
+      setup({action,axis,direction,step:aSteps.value,feed:aFeed.value}).finally(()=>{aSending=false});
+      return;
+    }
     if(action==='work-origin'){
       const target=axis==='XY'?'X0 and Y0':axis+'0';
       const route=axis==='Z'?'at the current XY':'at the current Z';
@@ -1288,6 +1492,7 @@ async function poll(){
     const r=await fetch('/jobs/state',{cache:'no-store'});
     if(!r.ok)throw Error('Status unavailable');
     const s=await r.json();
+    panelTerminal.state(s);
     activeWcs=s.connected?s.wcs:null;
     busy=s.running||s.setupBusy||s.state==='starting';
     const rotaryDialog=document.getElementById('rotary-view');
@@ -1337,6 +1542,7 @@ async function poll(){
       });
     }
     const setupReady=s.connected&&(!s.readOnly||s.motionEnabled)&&!busy&&s.idle;
+    showRotaryJog(s);
     ready=setupReady&&!s.probeTriggered;
     simulator=!s.readOnly;
     frameNote.textContent=simulator?'':'Draw Frame uses the Genmitsu machine coordinates. Confirm tool clearance at the current Z.';
@@ -1350,6 +1556,8 @@ async function poll(){
     for(const b of document.querySelectorAll('[data-setup]')){
       if(b.dataset.setup==='stop'){
         b.hidden=!s.readOnly;b.disabled=!s.motionEnabled&&!s.setupBusy;
+      }else if(b.dataset.axis==='A'){
+        b.disabled=!setupReady||!s.aJog?.ready||!s.aJog.limit||!aSteps.value||aSending;
       }else if(b.dataset.setup==='work-origin'){
         b.disabled=!ready||s.spindle!==0;
       }else {
@@ -1362,6 +1570,7 @@ async function poll(){
       })[b.dataset.action];
     }
   }catch{
+    panelTerminal.state(null);
     canDelete=false;
     updateDeleteButton();
     monitor.hidden=true;

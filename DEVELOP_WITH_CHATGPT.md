@@ -49,7 +49,7 @@ Wait for **SUCCESS**. If using a new terminal later, set the working directory a
 py -3.11 tools\test_host.py
 ```
 
-With Zig use `py -3.11 tools\test_host.py zig c++` instead. Expect eight passing suites. If you have no compiler, ask for setup help and label host tests as unrun until completed.
+With Zig use `py -3.11 tools\test_host.py zig c++` instead. Expect nine passing C++ suites. Run the browser checks in [Testing](TESTING.md) with Node.js as well. If you have no compiler, ask for setup help and label host tests as unrun until completed.
 
 ## 4. Try a low-risk first change
 
@@ -57,7 +57,7 @@ Paste this into a local Codex task, or ask ChatGPT for a patch and apply it in y
 
 > In the Files tab of the web dashboard, change the visible English button label “Check file” to “Check G-code”. First locate the button and show me where its click handler is attached. Keep the element ID, endpoints, preflight behavior, firmware safety checks and touchscreen unchanged. Update the matching guide wording. Show a local browser preview using synthetic files with every request intercepted. Do not access the panel. Run the host tests and local firmware build if the tools are already installed. Show the diff and stop before committing.
 
-The dashboard HTML lives in `ports/fluidtouch/src/network/lan_jobs.cpp`. The server inserts the file rows between two HTML strings. For a local preview, use dummy rows and mock the JSON responses. Check the button text, layout and handler yourself. The eight host suites do not test browser rendering.
+The dashboard HTML lives in `ports/fluidtouch/src/network/lan_jobs.cpp`. The server inserts the file rows between HTML fragments. For a local preview, use dummy rows and mock the JSON responses. Check the button text, layout and handler yourself. The host suites do not test browser rendering.
 
 | Area to change | Starting point under `ports/fluidtouch/` |
 |---|---|

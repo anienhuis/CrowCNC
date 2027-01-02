@@ -201,13 +201,23 @@ void UITabTerminal::send_command() {
         Serial.print("[Terminal] Sending command: ");
         Serial.println(cmd_str.c_str());
 
-        // Send command to FluidNC with newline
-        FluidNCClient::sendCommand((cmd_str + "\n").c_str());
+        // Use the same guarded numeric setting transaction as the dashboard.
+        const char *rejected = nullptr;
+        if (FluidNCClient::isGrblCommissioning() && cmd_str.startsWith("$") && cmd_str.indexOf('=') >= 0) {
+            uint32_t ticket;
+            rejected = FluidNCClient::startTerminal(cmd_str, ticket);
+        } else {
+            FluidNCClient::sendCommand((cmd_str + "\n").c_str());
+        }
 
         // Echo command to terminal
         terminal_buffer += "> ";
         terminal_buffer += cmd_str;
         terminal_buffer += "\n";
+        if (rejected) {
+            terminal_buffer += rejected;
+            terminal_buffer += "\n";
+        }
         trimBuffer();
 
         // Update display immediately for user commands

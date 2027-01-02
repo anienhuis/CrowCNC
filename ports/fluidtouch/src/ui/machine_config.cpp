@@ -60,7 +60,8 @@ void MachineConfigManager::loadMachines(MachineConfig machines[MAX_MACHINES]) {
             // If step values are empty, set defaults
             if (strlen(machines[i].jog_xy_steps) == 0) strcpy(machines[i].jog_xy_steps, "100,50,10,1,0.1");
             if (strlen(machines[i].jog_z_steps) == 0) strcpy(machines[i].jog_z_steps, "50,25,10,1,0.1");
-            if (strlen(machines[i].jog_a_steps) == 0) strcpy(machines[i].jog_a_steps, "50,25,10,1,0.1");
+            if (RotaryJog::effectiveList(machines[i].jog_a_steps) == RotaryJog::presets)
+                strcpy(machines[i].jog_a_steps, RotaryJog::presets);
             
             // Load probe settings (with defaults if not present)
             machines[i].probe_feed_rate = prefs.getInt((prefix + "p_feed").c_str(), 100);

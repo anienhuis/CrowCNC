@@ -174,6 +174,9 @@ public:
     static const char *startLocalGrblFrame(const char *path, bool clearanceConfirmed = false);
     static bool joystick(float x, float y, float z, bool pad);
     static void releaseJoystick(bool pad);
+    static int rotaryFeedLimit();
+    static bool canJogRotary();
+    static const char *jogRotary(float degrees, int feed);
     static bool startBenchSetup(const char *line, bool refreshWcs);
     enum class WorkOrigin { x, y, xy, z };
     static const char *jogToWorkOrigin(WorkOrigin axes, int feed, bool clearanceConfirmed,
@@ -217,6 +220,8 @@ public:
     static const FluidNCStatus& getStatus();
     
     // Send a command to FluidNC (e.g., "G0 X10", "$H", "!")
+    static const char *startTerminal(const String &command, uint32_t &ticket);
+    static const char *terminalReply(uint32_t ticket);
     static void sendCommand(const char* command);
     
     // Clear the stored last message
