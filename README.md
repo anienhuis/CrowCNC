@@ -62,3 +62,5 @@ This is a source-only preview for builders comfortable checking wiring and recov
 **Self-service project.** No installation service, individual troubleshooting, response time or scheduled updates. Issues and Discussions are disabled. Fork the tagged source if you need changes. Keep a known-good backup.
 
 Original contributions and guides are [MIT licensed](LICENSE). Third-party components retain their terms. In particular, review the GPL dependency before sharing firmware binaries.
+
+See [Contributing](CONTRIBUTING.md) for the branch, testing and pull request workflow.
