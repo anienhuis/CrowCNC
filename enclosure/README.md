@@ -24,7 +24,7 @@ Download the repository ZIP and extract it before slicing. Import the STLs at 10
 | [R16 bolt](stl/R16_Bolt.stl) and [nut](stl/R16_Nut.stl) | 2 each | Interchangeable knurled pivots |
 | [R17 GX12 hood](stl/R17_GX12_Hood.stl) | 1 | Cable exit on the CrowPanel |
 | [R18 base](stl/R18_Base.stl) and [lid](stl/R18_Lid.stl) | 1 each | Bench adapter, 72 × 60 × 42 mm assembled |
-| [R9 plugs](stl/R9_DustPlugs.stl) | 1 plate | Nine optional covers for unused ports |
+| [R19 plugs](stl/R19_DustPlugs.stl) | 1 plate | Nine optional covers for unused ports |
 
 Two optional layouts save setup time. [Four fasteners](stl/R16_2Bolts_2Nuts.stl) replaces the individual bolt and nut prints. [Adapter and hood](stl/R18_Box_R17_J11_GX12.stl) replaces the three separate R17/R18 prints. Each layout imports as one mesh with separate pieces. Do not print duplicates.
 
@@ -83,13 +83,17 @@ Trace both GX12 sockets and the cable with a meter while disconnected. Verify ea
 
 ## Cover unused ports
 
+Print the [R19 plate](stl/R19_DustPlugs.stl) once for all nine covers. Leave the flat faces on the bed with the collars pointing up. The reference PLA slice used a 0.4 mm nozzle, 0.2 mm layers, no supports and no build plate adhesion. The R9 map still applies because the flange shapes and plate positions are unchanged.
+
+The original R9 covers were too tight in the printed shell. R19 increases nominal body clearance from 0.25 to 0.35 mm per side and reduces retention bump interference from 0.20 to 0.05 mm. A 0.60 mm lead-in and extra clearance under the flange help the collar pass a tight opening. These are CAD dimensions. Physical fit is still unconfirmed.
+
 ![Numbered rear view and print plate](guide/R9_Plug_Map.png)
 
-Face the nail relief toward the joystick. On J9 and SD, the shorter lip faces the top of the screen. J9 has about 0.1 mm nominal clearance under the hood. Omit it if it rubs. Keep the I²C wire clear and J11 accessible. All nine use the snug three-dot fit. Press gently with the panel off and stop if the plastic whitens. The covers are not a dust seal.
+Face the nail relief toward the joystick. On J9 and SD, the shorter lip faces the top of the screen. J9 has about 0.1 mm nominal clearance under the hood. Omit it if it rubs. Keep the I²C wire clear and J11 accessible. Press gently with the panel off and stop if the plastic whitens. The covers are not a dust seal.
 
 ## Design files and verification
 
-Open [CrowPanel_Master.FCStd](cad/CrowPanel_Master.FCStd) in FreeCAD (tested with 26.3). This is the editable source for all 21 printed components. The STEP file is a fixed 25° snapshot.
+Open [CrowPanel_Master.FCStd](cad/CrowPanel_Master.FCStd) in FreeCAD (tested with 26.3). This is the editable source for all 21 printed components. The STEP file is a fixed 25° snapshot with the older R9 covers. Use the master or R19 STL for the current covers.
 
 - **01Tilting controller** includes the shell, rails, connector hood and nine optional covers. Expand the front body for the linked R15 chamfer and the indexed rail for its sketches and features. Other inherited solids accept further modeling but lack their original feature history.
 - **02 Stand and pivots** uses one bolt and one nut design. The right copies follow the left geometry. Change Parameters → Tilt to preview a different angle around the hinge. The saved position is 25°. This is a positioned assembly without a joint solver.
@@ -104,9 +108,11 @@ python stand.py
 python connectors.py
 ```
 
-The scripts read hidden input solids from the master. They generate the R16 stand, bolt and nut, R17 hood and R18 base and lid in source/generated/. They do not export edits to the finished bodies or update the assembly and combined plates automatically. Export edited bodies separately and check print orientation in your slicer. For the nine dust covers, use the [R9 plate](stl/R9_DustPlugs.stl) and [placement map](guide/R9_Plug_Map.pdf).
+The scripts read hidden input solids from the master. They generate the R16 stand, bolt and nut, R17 hood and R18 base and lid in source/generated/. They do not export edits to the finished bodies or update the assembly and combined plates automatically. Export edited bodies separately and check print orientation in your slicer. For the nine dust covers, use the [R19 plate](stl/R19_DustPlugs.stl) and [placement map](guide/R9_Plug_Map.pdf).
 
-All supplied meshes passed closed-mesh checks. The builder confirmed the direct J11 harness works and selected the snug plug sample. Stand clearances were checked in CAD at 10°, 25° and 40°. Physical stability of the revised stand, repeated hinge release and fit of every production plug still require hands-on verification.
+Run `python dust_covers.py` from the same folder to rebuild `source/generated/R19_DustPlugs.stl`. The script uses the original feature in each cover body and checks the bumps against the rear shell. It leaves the saved master unchanged.
+
+All supplied meshes passed closed-mesh checks. The builder confirmed the direct J11 harness works. Stand clearances were checked in CAD at 10°, 25° and 40°. Physical stability of the revised stand, repeated hinge release and fit of every production plug still require hands-on verification.
 
 ## Credits
 
